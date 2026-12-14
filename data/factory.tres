@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="FactoryType" format=3]
+
+[ext_resource type="Script" path="res://sim/factory_type.gd" id="1_t3tip"]
+
+[resource]
+script = ExtResource("1_t3tip")
+worker_slots = 6
+max_karburator_distance = 5
+goods_per_worker_per_second = 0.5

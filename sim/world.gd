@@ -4,6 +4,7 @@ extends RefCounted
 ## through the command methods below.
 
 signal karburators_changed
+signal factories_changed
 signal field_changed
 signal people_changed
 signal ticked
@@ -11,7 +12,8 @@ signal ticked
 const TICKS_PER_SECOND: int = 10
 const TICK_SECONDS: float = 1.0 / TICKS_PER_SECOND
 ## A hex holds at most this many people. Standing people and people walking
-## to it both take a place; people only passing through do not.
+## to it both take a place; people only passing through do not. Building
+## hexes hold nobody: people stand around buildings and may walk through.
 const MAX_PEOPLE_PER_HEX: int = 7
 ## How far a group order looks for free hexes around a full target.
 const MAX_SPREAD_RADIUS: int = 4
@@ -22,12 +24,16 @@ var rules: FaithRules
 var person_rules: PersonRules
 var pathfinder: Pathfinder
 var karburators: Array[Karburator] = []
+var factories: Array[Factory] = []
+## Produced and not yet sold. Prices and selling come in milestone 7.
+var goods: float = 0.0
 var field: AbsoluteField = AbsoluteField.new()
 var people: Array[Person] = []
 var tick_count: int = 0
 ## All randomness in the sim goes through this, so a seed replays a match.
 var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _next_person_id: int = 1
+var _next_factory_id: int = 1
 
 
 func _init(p_map: HexMap, p_rules: FaithRules = null, p_seed: int = 0,
@@ -42,10 +48,31 @@ func _init(p_map: HexMap, p_rules: FaithRules = null, p_seed: int = 0,
 ## Advances the simulation by exactly one tick.
 func tick() -> void:
 	MovementSystem.step(people, person_rules, TICK_SECONDS)
+	_update_work(TICK_SECONDS)
 	FaithSystem.step(people, field, rules, TICK_SECONDS)
 	_reveal_traits()
 	tick_count += 1
 	ticked.emit()
+
+
+func factory_at(hex: Vector2i) -> Factory:
+	for factory: Factory in factories:
+		if factory.hex == hex:
+			return factory
+	return null
+
+
+## One building per hex.
+func has_building(hex: Vector2i) -> bool:
+	return karburator_at(hex) != null or factory_at(hex) != null
+
+
+func factory_workers(factory: Factory) -> Array[Person]:
+	var result: Array[Person] = []
+	for person: Person in people:
+		if person.factory == factory:
+			result.append(person)
+	return result
 
 
 func karburator_at(hex: Vector2i) -> Karburator:
@@ -59,7 +86,7 @@ func karburator_at(hex: Vector2i) -> Karburator:
 
 ## Returns the new reactor, or null if the hex is outside the map or taken.
 func build_karburator(type: KarburatorType, hex: Vector2i) -> Karburator:
-	if not map.has_hex(hex) or karburator_at(hex) != null:
+	if not map.has_hex(hex) or has_building(hex):
 		return null
 	var karburator: Karburator = Karburator.new(type, hex)
 	karburators.append(karburator)
@@ -77,7 +104,11 @@ func occupancy() -> Dictionary[Vector2i, int]:
 
 
 func has_room(hex: Vector2i) -> bool:
-	return map.has_hex(hex) and occupancy().get(hex, 0) < MAX_PEOPLE_PER_HEX
+	return _has_room(hex, occupancy())
+
+
+func _has_room(hex: Vector2i, taken: Dictionary[Vector2i, int]) -> bool:
+	return map.has_hex(hex) and not has_building(hex) and taken.get(hex, 0) < MAX_PEOPLE_PER_HEX
 
 
 ## Returns the new person, or null if the hex is outside the map or full.
@@ -119,7 +150,7 @@ func _nearest_free_hex(target: Vector2i, from: Vector2i, taken: Dictionary[Vecto
 	for radius: int in MAX_SPREAD_RADIUS + 1:
 		var best: Vector2i = NO_HEX
 		for hex: Vector2i in Hex.ring(target, radius):
-			if not map.has_hex(hex) or taken.get(hex, 0) >= MAX_PEOPLE_PER_HEX:
+			if not _has_room(hex, taken):
 				continue
 			if best == NO_HEX or Hex.distance(from, hex) < Hex.distance(from, best):
 				best = hex
@@ -135,7 +166,7 @@ func _nearest_free_hex(target: Vector2i, from: Vector2i, taken: Dictionary[Vecto
 func order_move(person: Person, target: Vector2i) -> bool:
 	if person.is_converted() or not map.has_hex(target):
 		return false
-	if target != person.destination() and occupancy().get(target, 0) >= MAX_PEOPLE_PER_HEX:
+	if target != person.destination() and not has_room(target):
 		return false
 	return _assign_path(person, target)
 
@@ -160,10 +191,96 @@ func _assign_path(person: Person, target: Vector2i) -> bool:
 	return true
 
 
-func set_person_working(person: Person, working: bool) -> void:
-	if person.working != working:
-		person.working = working
-		people_changed.emit()
+## Returns the new factory, or null if the hex is outside the map or taken.
+func build_factory(type: FactoryType, hex: Vector2i) -> Factory:
+	if not map.has_hex(hex) or has_building(hex):
+		return null
+	var factory: Factory = Factory.new(_next_factory_id, type, hex)
+	_next_factory_id += 1
+	factories.append(factory)
+	_update_power()
+	factories_changed.emit()
+	return factory
+
+
+func remove_factory(factory: Factory) -> void:
+	if not factories.has(factory):
+		return
+	for person: Person in factory_workers(factory):
+		person.factory = null
+		person.away_time = 0.0
+	factories.erase(factory)
+	factories_changed.emit()
+	people_changed.emit()
+
+
+## Assigns people to the factory while it has free slots and sends them
+## there. People already assigned to it count without taking a new slot.
+## Returns how many of the group are now assigned to it.
+func assign_workers(group: Array[Person], factory: Factory) -> int:
+	var free_slots: int = factory.type.worker_slots - factory_workers(factory).size()
+	var assigned: Array[Person] = []
+	for person: Person in group:
+		if person.is_converted():
+			continue
+		if person.factory == factory:
+			assigned.append(person)
+			continue
+		if free_slots <= 0:
+			continue
+		person.factory = factory
+		person.away_time = 0.0
+		free_slots -= 1
+		assigned.append(person)
+	order_group_move(assigned, factory.hex)
+	people_changed.emit()
+	return assigned.size()
+
+
+func unassign(group: Array[Person]) -> void:
+	for person: Person in group:
+		person.factory = null
+		person.away_time = 0.0
+	people_changed.emit()
+
+
+## Who works this tick, goods produced, and workers walking back after
+## standing elsewhere too long. Working means standing on or next to the
+## assigned factory while it has power.
+func _update_work(delta: float) -> void:
+	var to_return: Array[Person] = []
+	for person: Person in people:
+		var factory: Factory = person.factory
+		if person.is_converted():
+			person.working = false
+			person.factory = null
+			continue
+		if factory == null:
+			person.working = false
+			continue
+		var at_work: bool = not person.is_moving() and Hex.distance(person.hex, factory.hex) <= 1
+		person.working = at_work and factory.powered
+		if person.working:
+			goods += factory.type.goods_per_worker_per_second * delta
+		if at_work or person.is_moving():
+			person.away_time = 0.0
+			continue
+		person.away_time += delta
+		if person.away_time >= person_rules.return_after_seconds:
+			person.away_time = 0.0
+			to_return.append(person)
+	for person: Person in to_return:
+		order_group_move([person] as Array[Person], person.factory.hex)
+
+
+func _update_power() -> void:
+	for factory: Factory in factories:
+		factory.powered = false
+		for karburator: Karburator in karburators:
+			if karburator.running and karburator.output > 0.0 \
+					and Hex.distance(karburator.hex, factory.hex) <= factory.type.max_karburator_distance:
+				factory.powered = true
+				break
 
 
 func remove_karburator(karburator: Karburator) -> void:
@@ -198,5 +315,7 @@ func _reveal_traits() -> void:
 
 func _on_karburators_changed() -> void:
 	field.rebuild(map, karburators)
+	_update_power()
 	karburators_changed.emit()
 	field_changed.emit()
+	factories_changed.emit()

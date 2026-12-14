@@ -5,3 +5,4 @@
 [resource]
 script = ExtResource("1_wtrwc")
 walk_speed = 1.5
+return_after_seconds = 5.0

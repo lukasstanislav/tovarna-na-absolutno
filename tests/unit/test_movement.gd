@@ -66,7 +66,7 @@ func test_person_walks_one_hex_per_second() -> void:
 
 func test_order_makes_person_idle() -> void:
 	var person: Person = _world.spawn_person(_map.center())
-	_world.set_person_working(person, true)
+	person.working = true
 	_world.order_move(person, _map.center() + Vector2i(2, 0))
 	assert_false(person.working)
 
@@ -103,8 +103,8 @@ func test_faith_uses_hex_being_left() -> void:
 	var type: KarburatorType = KarburatorType.new()
 	type.peak_faith_rate = 0.2
 	type.field_radius = 0
-	_world.build_karburator(type, _map.center())
 	var person: Person = _world.spawn_person(_map.center())
+	_world.build_karburator(type, _map.center())
 	_world.order_move(person, _map.center() + Vector2i(1, 0))
 	_ticks(5)
 	assert_gt(person.faith, 0.0, "still on the reactor hex mid-step")

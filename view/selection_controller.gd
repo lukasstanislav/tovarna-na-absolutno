@@ -1,8 +1,9 @@
 class_name SelectionController
 extends Node2D
 ## Selects people with a click or a drag box (Shift adds) and orders the
-## selection to walk to the right-clicked hex. Selection is view state,
-## the sim only sees move orders.
+## selection to walk to the right-clicked hex, or assigns it to the
+## right-clicked factory. U unassigns. Selection is view state, the sim
+## only sees commands.
 
 const PICK_RADIUS: float = 6.0
 ## Mouse travel in pixels before a press becomes a drag box.
@@ -11,6 +12,7 @@ const SELECTED_COLOR: Color = Color("7cf27c")
 const BOX_FILL: Color = Color(0.49, 0.95, 0.49, 0.12)
 const PATH_COLOR: Color = Color(0.49, 0.95, 0.49, 0.5)
 const RING_RADIUS: float = 5.5
+const ASSIGNMENT_COLOR: Color = Color(0.96, 0.63, 0.24, 0.5)
 
 var selected: Array[Person] = []
 var _world: World
@@ -26,6 +28,10 @@ func setup(world: World, people_view: PeopleView) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("unassign"):
+		_world.unassign(selected)
+		get_viewport().set_input_as_handled()
+		return
 	var button: InputEventMouseButton = event as InputEventMouseButton
 	if button != null:
 		if button.button_index == MOUSE_BUTTON_LEFT:
@@ -89,7 +95,11 @@ func _person_at(point: Vector2) -> Person:
 
 
 func _order_move(target: Vector2i) -> void:
-	_world.order_group_move(selected, target)
+	var factory: Factory = _world.factory_at(target)
+	if factory != null:
+		_world.assign_workers(selected, factory)
+	else:
+		_world.order_group_move(selected, target)
 
 
 func _drag_box() -> Rect2:
@@ -100,6 +110,8 @@ func _draw() -> void:
 	for person: Person in selected:
 		var at: Vector2 = _people_view.drawn_position(person)
 		draw_arc(at, RING_RADIUS, 0.0, TAU, 16, SELECTED_COLOR, 1.0)
+		if person.factory != null:
+			draw_line(at, HexLayout.hex_to_pixel(person.factory.hex), ASSIGNMENT_COLOR, 1.0)
 		if person.is_moving():
 			var points: PackedVector2Array = PackedVector2Array([at])
 			for hex: Vector2i in person.path:

@@ -41,11 +41,13 @@ func test_start_faith_is_clamped() -> void:
 
 
 # --- FaithSystem ---
+# People cannot be placed on a building hex, but building does not push
+# people away. Tests that need the reactor hex spawn first, then build.
 
 func test_faith_rises_by_field_strength() -> void:
 	var center: Vector2i = _world.map.center()
-	_world.build_karburator(_type, center)
 	var person: Person = _world.spawn_person(center)
+	_world.build_karburator(_type, center)
 	FaithSystem.step(_world.people, _world.field, _rules, 1.0)
 	assert_almost_eq(person.faith, 0.2, 0.0001)
 
@@ -74,8 +76,8 @@ func test_faith_does_not_go_below_zero() -> void:
 
 func test_faith_caps_at_hundred_and_conversion_is_final() -> void:
 	var center: Vector2i = _world.map.center()
-	var karburator: Karburator = _world.build_karburator(_type, center)
 	var person: Person = _world.spawn_person(center, 99.99)
+	var karburator: Karburator = _world.build_karburator(_type, center)
 	FaithSystem.step(_world.people, _world.field, _rules, 1.0)
 	assert_eq(person.faith, 100.0)
 	assert_true(person.is_converted())
@@ -87,8 +89,8 @@ func test_faith_caps_at_hundred_and_conversion_is_final() -> void:
 
 func test_stopped_karburator_lets_faith_decay() -> void:
 	var center: Vector2i = _world.map.center()
-	var karburator: Karburator = _world.build_karburator(_type, center)
 	var person: Person = _world.spawn_person(center, 40.0)
+	var karburator: Karburator = _world.build_karburator(_type, center)
 	_world.set_karburator_running(karburator, false)
 	FaithSystem.step(_world.people, _world.field, _rules, 10.0)
 	assert_almost_eq(person.faith, 39.0, 0.0001)
@@ -98,8 +100,8 @@ func test_stopped_karburator_lets_faith_decay() -> void:
 
 func test_tick_advances_one_tenth_of_a_second() -> void:
 	var center: Vector2i = _world.map.center()
-	_world.build_karburator(_type, center)
 	var person: Person = _world.spawn_person(center)
+	_world.build_karburator(_type, center)
 	for i: int in World.TICKS_PER_SECOND:
 		_world.tick()
 	assert_eq(_world.tick_count, 10)
@@ -133,10 +135,10 @@ func test_rules_data_file_loads() -> void:
 func test_idle_gains_faster_than_working() -> void:
 	_rules.idle_multiplier = 2.0
 	var center: Vector2i = _world.map.center()
-	_world.build_karburator(_type, center)
 	var idle: Person = _world.spawn_person(center)
 	var worker: Person = _world.spawn_person(center)
-	_world.set_person_working(worker, true)
+	_world.build_karburator(_type, center)
+	worker.working = true
 	FaithSystem.step(_world.people, _world.field, _rules, 1.0)
 	assert_almost_eq(worker.faith, 0.2, 0.0001)
 	assert_almost_eq(idle.faith, 0.4, 0.0001)
@@ -147,16 +149,6 @@ func test_idle_multiplier_does_not_change_decay() -> void:
 	var idle: Person = _world.spawn_person(_far_hex(), 30.0)
 	FaithSystem.step(_world.people, _world.field, _rules, 10.0)
 	assert_almost_eq(idle.faith, 29.0, 0.0001)
-
-
-func test_set_working_emits_only_on_change() -> void:
-	var person: Person = _world.spawn_person(_world.map.center())
-	watch_signals(_world)
-	_world.set_person_working(person, false)
-	assert_signal_not_emitted(_world, "people_changed")
-	_world.set_person_working(person, true)
-	assert_true(person.working)
-	assert_signal_emit_count(_world, "people_changed", 1)
 
 
 func test_rules_data_has_idle_multiplier() -> void:

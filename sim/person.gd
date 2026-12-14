@@ -12,8 +12,12 @@ var id: int
 var hex: Vector2i
 var faith: float = 0.0
 ## Working people gain Faith at the base rate, idle people faster.
-## Set by jobs (factories later); a prototype key toggles it for now.
+## Derived every tick from the assignment, see World._update_work.
 var working: bool = false
+## Assigned workplace, or null. Kept while the person is sent elsewhere.
+var factory: Factory = null
+## Seconds spent standing away from the assigned factory.
+var away_time: float = 0.0
 
 ## Hexes still to walk, next one first. Empty when standing.
 var path: Array[Vector2i] = []
