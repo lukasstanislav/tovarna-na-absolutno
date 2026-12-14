@@ -10,6 +10,10 @@ func test_legend_keys_are_translated() -> void:
 	keys.append_array(Hud.KEYS)
 	keys.append_array(SelectionPanel.KEYS)
 	keys.append_array(GameOver.KEYS)
+	keys.append_array(SelectionPanel.BUILDING_KEYS)
+	for path: String in ["res://data/karburator_large.tres", "res://data/karburator_small.tres",
+			"res://data/factory.tres", "res://data/house.tres"]:
+		keys.append(load(path).get("name_key"))
 	for locale: String in LOCALES:
 		var translation: Translation = TranslationServer.get_translation_object(locale)
 		assert_not_null(translation, "locale %s" % locale)

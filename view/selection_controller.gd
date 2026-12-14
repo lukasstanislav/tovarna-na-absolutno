@@ -4,6 +4,8 @@ extends Node2D
 ## selection to walk to the right-clicked hex, or assigns it to the
 ## right-clicked factory. U unassigns, G toggles gendarme for everyone
 ## selected who qualifies, O toggles foreman for a single selected person.
+## Clicking a building (with no person under the cursor) selects it
+## instead; its details and buttons are in the selection panel.
 ## Selection is view state, the sim only sees commands.
 
 const PICK_RADIUS: float = 6.0
@@ -14,8 +16,12 @@ const BOX_FILL: Color = Color(0.49, 0.95, 0.49, 0.12)
 const PATH_COLOR: Color = Color(0.49, 0.95, 0.49, 0.5)
 const RING_RADIUS: float = 6.0
 const ASSIGNMENT_COLOR: Color = Color(0.96, 0.63, 0.24, 0.5)
+const BUILDING_OUTLINE_COLOR: Color = Color("f5d742")
 
 var selected: Array[Person] = []
+## The selected Karburator, Factory, House or Cult, or null. Never at the
+## same time as selected people.
+var selected_building: RefCounted = null
 var _world: World
 var _people_view: PeopleView
 var _pressing: bool = false
@@ -56,7 +62,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				_pressing = false
 				_finish_selection(button.shift_pressed)
 			get_viewport().set_input_as_handled()
-		elif button.button_index == MOUSE_BUTTON_RIGHT and button.pressed:
+		elif button.button_index == MOUSE_BUTTON_RIGHT and button.pressed and not selected.is_empty():
 			_order_move(HexLayout.pixel_to_hex(get_local_mouse_position()))
 			get_viewport().set_input_as_handled()
 		return
@@ -73,7 +79,43 @@ func _process(_delta: float) -> void:
 		if not person.is_converted() and _world.people.has(person):
 			still_ours.append(person)
 	selected = still_ours
+	if selected_building != null and not _still_built(selected_building):
+		selected_building = null
 	queue_redraw()
+
+
+## The building on a hex, whatever its kind, or null.
+func building_at(hex: Vector2i) -> RefCounted:
+	var karburator: Karburator = _world.karburator_at(hex)
+	if karburator != null:
+		return karburator
+	var factory: Factory = _world.factory_at(hex)
+	if factory != null:
+		return factory
+	var house: House = _world.house_at(hex)
+	if house != null:
+		return house
+	return _world.cult_at(hex)
+
+
+func _still_built(building: RefCounted) -> bool:
+	if building is Karburator:
+		return _world.karburators.has(building as Karburator)
+	if building is Factory:
+		return _world.factories.has(building as Factory)
+	if building is House:
+		return _world.houses.has(building as House)
+	return _world.cults.has(building as Cult)
+
+
+static func building_hex(building: RefCounted) -> Vector2i:
+	if building is Karburator:
+		return (building as Karburator).hex
+	if building is Factory:
+		return (building as Factory).hex
+	if building is House:
+		return (building as House).hex
+	return (building as Cult).shrine
 
 
 func _finish_selection(additive: bool) -> void:
@@ -87,7 +129,15 @@ func _finish_selection(additive: bool) -> void:
 		var nearest: Person = _person_at(get_local_mouse_position())
 		if nearest != null:
 			picked.append(nearest)
+		else:
+			var building: RefCounted = building_at(HexLayout.pixel_to_hex(get_local_mouse_position()))
+			if building != null:
+				_dragging = false
+				selected.clear()
+				selected_building = building
+				return
 	_dragging = false
+	selected_building = null
 	if not additive:
 		selected.clear()
 	for person: Person in picked:
@@ -121,6 +171,10 @@ func _drag_box() -> Rect2:
 
 
 func _draw() -> void:
+	if selected_building != null:
+		var outline: PackedVector2Array = HexLayout.polygon(HexLayout.hex_to_pixel(building_hex(selected_building)))
+		outline.append(outline[0])
+		draw_polyline(outline, BUILDING_OUTLINE_COLOR, 1.5)
 	for person: Person in selected:
 		var at: Vector2 = _people_view.drawn_position(person)
 		draw_arc(at, RING_RADIUS, 0.0, TAU, 16, SELECTED_COLOR, 1.0)

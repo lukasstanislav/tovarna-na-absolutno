@@ -5,8 +5,7 @@ LEGEND_SELECT,"Left click, drag: select (Shift adds)","Levé tlačítko, tažen�
 LEGEND_MOVE,Right click: move selected,Pravé tlačítko: přesun vybraných
 LEGEND_CAMERA,"WASD, arrows, two fingers: move view","WASD, šipky, dva prsty: posun pohledu"
 LEGEND_ZOOM,"Wheel, pinch: zoom","Kolečko, sevření prstů: přiblížení"
-LEGEND_BUILD,B: build or remove Karburátor,B: postavit nebo zbourat Karburátor
-LEGEND_KARBURATOR,K: start or stop Karburátor,K: spustit nebo zastavit Karburátor
+LEGEND_BUILD,"B, F, R: build Karburátor, factory, house","B, F, R: postavit Karburátor, továrnu, dům"
 LEGEND_SPAWN,P: hire a person (needs a free bed),P: najmout člověka (potřebuje volné lůžko)
 LEGEND_HEATMAP,H: heatmap,H: teplotní mapa
 LEGEND_TRAITS,T: show hidden traits,T: ukázat skryté vlastnosti
@@ -14,12 +13,10 @@ LEGEND_TIME,"Space: pause, 1 2 3: speed","Mezerník: pauza, 1 2 3: rychlost"
 LEGEND_HIDE,F1: hide this help,F1: skrýt nápovědu
 LEGEND_ASSIGN,Right click on factory: assign selected,Pravé tlačítko na továrnu: přidělit vybrané
 LEGEND_UNASSIGN,U: unassign selected,U: zrušit přidělení vybraných
-LEGEND_FACTORY,F: build or remove factory,F: postavit nebo zbourat továrnu
 LEGEND_THROTTLE,"Q, E: close or open a factory slot","Q, E: zavřít nebo otevřít místo v továrně"
 HUD_MONEY,Money: %d,Peníze: %d
 HUD_PRICE,Price: %.2f,Cena: %.2f
 HUD_SALES,Selling: %.1f/s for %.1f/s,Prodej: %.1f/s za %.1f/s
-LEGEND_HOUSE,R: build or remove house,R: postavit nebo zbourat dům
 HUD_PEOPLE,People: %d / %d beds,Lidé: %d / %d lůžek
 HUD_WAGES,Wages: %.1f/s,Mzdy: %.1f/s
 PANEL_PERSON,Person #%d,Člověk č. %d
@@ -69,3 +66,31 @@ ROLE_FOREMAN,foreman,předák
 ROLE_GENDARME,gendarme,četník
 INFLUENCE_GENDARMES,Gendarmes nearby: %+.2f/s,Četníci v okolí: %+.2f/s
 INFLUENCE_FOREMAN,Foreman: %+.2f/s,Předák: %+.2f/s
+LEGEND_SELECT_BUILDING,"Left click on building: details, demolish","Levé tlačítko na budovu: detail, zbourání"
+BUILDING_KARBURATOR_LARGE,Large Karburátor,Velký Karburátor
+BUILDING_KARBURATOR_SMALL,Small Karburátor,Malý Karburátor
+BUILDING_FACTORY,Factory,Továrna
+BUILDING_HOUSE,House,Dům
+BUILDING_SHRINE,Cult shrine,Svatyně sekty
+BUILDING_TITLE,%s #%d,%s č. %d
+BUILDING_RUNNING,State: running,Stav: v provozu
+BUILDING_STOPPED,State: stopped,Stav: zastaven
+BUILDING_FIELD,"Field: %.2f/s, reach %d hexes","Pole: %.2f/s, dosah %d polí"
+BUILDING_POWERS,Powers factories: %d,Napájí továren: %d
+BUILDING_POWER_ON,Power: yes,Energie: ano
+BUILDING_POWER_OFF,Power: no (Karburátor too far),Energie: ne (Karburátor je daleko)
+BUILDING_WORKERS,Workers: %d / %d,Dělníci: %d / %d
+BUILDING_WORKING,Working now: %d,Právě pracuje: %d
+BUILDING_OPEN_SLOTS,Open slots: %d / %d,Otevřená místa: %d / %d
+BUILDING_FOREMAN,Foreman: #%d,Předák: č. %d
+BUILDING_NO_FOREMAN,Foreman: none,Předák: žádný
+BUILDING_OUTPUT,Output: %.1f goods/s,Výroba: %.1f zboží/s
+BUILDING_RESIDENTS,Residents: %d / %d,Obyvatelé: %d / %d
+BUILDING_AT_HOME,At home: %d,Doma: %d
+BUILDING_MEMBERS,Members: %d,Členové: %d
+BUILDING_PRESSURE,Pressure at shrine: %.2f/s,Tlak u svatyně: %.2f/s
+BUTTON_START,Start,Spustit
+BUTTON_STOP,Stop,Zastavit
+BUTTON_DEMOLISH,Demolish,Zbourat
+BUTTON_FEWER_SLOTS,-,-
+BUTTON_MORE_SLOTS,+,+

@@ -4,6 +4,7 @@
 
 [resource]
 script = ExtResource("1_t3tip")
+name_key = "BUILDING_FACTORY"
 worker_slots = 6
 max_karburator_distance = 5
 goods_per_worker_per_second = 0.5

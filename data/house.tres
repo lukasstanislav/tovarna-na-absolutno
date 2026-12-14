@@ -4,5 +4,6 @@
 
 [resource]
 script = ExtResource("1_gj1xw")
+name_key = "BUILDING_HOUSE"
 beds = 6
 cost = 100.0

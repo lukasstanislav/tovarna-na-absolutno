@@ -2,6 +2,9 @@ class_name FactoryType
 extends Resource
 ## Static data for one factory tier. Balancing happens in data/*.tres.
 
+## Translation key of the name shown to the player.
+@export var name_key: String = ""
+
 @export var worker_slots: int = 0
 ## Needs a running Karburátor within this many hexes to have power.
 @export var max_karburator_distance: int = 0

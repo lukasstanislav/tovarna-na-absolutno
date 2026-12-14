@@ -7,10 +7,8 @@ extends Node2D
 ##   right click on a factory  assign the selection to it, U unassigns
 ##   G            selected known disbelievers become gendarmes, or back
 ##   O            the one selected person becomes foreman, or back
-##   B            build or remove a large Karburátor on the hovered hex
-##   K            start or stop the Karburátor on the hovered hex
-##   F            build or remove a factory on the hovered hex
-##   R            build or remove a house on the hovered hex
+##   left click on a building  details, start/stop, slots and demolish
+##   B / F / R    build a large Karburátor / factory / house on the hovered hex
 ##   Q / E        close or open one worker slot of the hovered factory
 ##   P            hire a person into a free bed
 ##   T            debug: show hidden traits
@@ -107,34 +105,18 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("spawn_person"):
 		_world.hire_person()
 	elif event.is_action_pressed("build_house"):
-		var house: House = _world.house_at(_hovered_hex())
-		if house == null:
-			_world.build_house(HOUSE, _hovered_hex())
-		else:
-			_world.remove_house(house)
+		_world.build_house(HOUSE, _hovered_hex())
 	elif event.is_action_pressed("toggle_hidden_traits"):
 		_people_view.set_show_hidden_traits(not _people_view.show_hidden_traits)
 	elif event.is_action_pressed("build_karburator"):
-		var karburator: Karburator = _world.karburator_at(_hovered_hex())
-		if karburator == null:
-			_world.build_karburator(KARBURATOR_LARGE, _hovered_hex())
-		else:
-			_world.remove_karburator(karburator)
+		_world.build_karburator(KARBURATOR_LARGE, _hovered_hex())
 	elif event.is_action_pressed("build_factory"):
-		var factory: Factory = _world.factory_at(_hovered_hex())
-		if factory == null:
-			_world.build_factory(FACTORY, _hovered_hex())
-		else:
-			_world.remove_factory(factory)
+		_world.build_factory(FACTORY, _hovered_hex())
 	elif event.is_action_pressed("throttle_down") or event.is_action_pressed("throttle_up"):
 		var factory: Factory = _world.factory_at(_hovered_hex())
 		if factory != null:
 			var step: int = 1 if event.is_action_pressed("throttle_up") else -1
 			_world.set_factory_open_slots(factory, factory.open_slots + step)
-	elif event.is_action_pressed("toggle_karburator"):
-		var karburator: Karburator = _world.karburator_at(_hovered_hex())
-		if karburator != null:
-			_world.set_karburator_running(karburator, not karburator.running)
 
 
 func _hovered_hex() -> Vector2i:
