@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="KarburatorType" format=3]
+
+[ext_resource type="Script" path="res://sim/karburator_type.gd" id="1_ydqjm"]
+
+[resource]
+script = ExtResource("1_ydqjm")
+peak_faith_rate = 0.2
+field_radius = 8

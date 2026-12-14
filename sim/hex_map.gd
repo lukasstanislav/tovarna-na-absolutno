@@ -22,6 +22,11 @@ static func offset_to_axial(cell: Vector2i) -> Vector2i:
 	return Vector2i(cell.x - (cell.y >> 1), cell.y)
 
 
+## Hex closest to the middle of the map.
+func center() -> Vector2i:
+	return offset_to_axial(Vector2i(width >> 1, height >> 1))
+
+
 func has_hex(hex: Vector2i) -> bool:
 	return _cells.has(hex)
 

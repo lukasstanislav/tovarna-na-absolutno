@@ -25,6 +25,7 @@ func _ready() -> void:
 	_highlight.closed = true
 	_highlight.points = HexLayout.polygon(Vector2.ZERO)
 	_highlight.visible = false
+	_highlight.z_index = 10
 	add_child(_highlight)
 
 
