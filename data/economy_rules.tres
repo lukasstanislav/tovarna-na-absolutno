@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="EconomyRules" format=3]
+
+[ext_resource type="Script" path="res://sim/economy_rules.gd" id="1_0pquy"]
+
+[resource]
+script = ExtResource("1_0pquy")
+start_money = 400.0
+wage_per_second = 0.5
+hire_cost = 30.0
+leave_interval_seconds = 5.0

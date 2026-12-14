@@ -1,0 +1,213 @@
+class_name SelectionPanel
+extends CanvasLayer
+## Right-side panel for the current selection. One person: their details
+## and what changes their Faith right now. Several: only the count. Nothing
+## selected: hidden. Text comes from translation keys; values are formatted
+## here every frame.
+##
+## Influences from traits the player has not discovered are summed into
+## one "unknown" line, so the panel never gives a hidden trait away. The
+## hidden-traits debug view (T) labels everything.
+
+const TITLE_KEY: String = "PANEL_PERSON"
+const COUNT_KEY: String = "PANEL_SELECTED_COUNT"
+const FAITH_KEY: String = "PANEL_FAITH"
+const STAGE_KEY: String = "PANEL_STAGE"
+const STATE_KEY: String = "PANEL_STATE"
+const WORKPLACE_KEY: String = "PANEL_WORKPLACE"
+const HOME_KEY: String = "PANEL_HOME"
+const TRAITS_KEY: String = "PANEL_TRAITS"
+const STAGE_KEYS: Dictionary[Person.Stage, String] = {
+	Person.Stage.CALM: "STAGE_CALM",
+	Person.Stage.TOUCHED: "STAGE_TOUCHED",
+	Person.Stage.CONVERTED: "STAGE_CONVERTED",
+}
+const WORKING_KEY: String = "STATE_WORKING"
+const IDLE_KEY: String = "STATE_IDLE"
+const WALKING_KEY: String = "STATE_WALKING"
+const FACTORY_KEY: String = "WORKPLACE_FACTORY"
+const NO_WORKPLACE_KEY: String = "WORKPLACE_NONE"
+const HOUSE_KEY: String = "HOME_HOUSE"
+const HOMELESS_KEY: String = "HOME_NONE"
+const LEADER_KEY: String = "TRAIT_LEADER"
+const DISBELIEVER_KEY: String = "TRAIT_DISBELIEVER"
+const NO_TRAITS_KEY: String = "TRAITS_NONE_KNOWN"
+const HIDDEN_KEY: String = "TRAIT_HIDDEN"
+const TOTAL_KEY: String = "INFLUENCE_TOTAL"
+const FIELD_KEY: String = "INFLUENCE_FIELD"
+const IDLE_INFLUENCE_KEY: String = "INFLUENCE_IDLE"
+const OUTSIDE_KEY: String = "INFLUENCE_OUTSIDE"
+const LEADERS_KEY: String = "INFLUENCE_LEADERS"
+const DISBELIEVERS_KEY: String = "INFLUENCE_DISBELIEVERS"
+const OWN_DISBELIEF_KEY: String = "INFLUENCE_OWN_DISBELIEF"
+const UNKNOWN_KEY: String = "INFLUENCE_UNKNOWN"
+## Every key this panel uses, for the translation test.
+const KEYS: Array[String] = [
+	TITLE_KEY, COUNT_KEY, FAITH_KEY, STAGE_KEY, STATE_KEY, WORKPLACE_KEY,
+	HOME_KEY, TRAITS_KEY, "STAGE_CALM", "STAGE_TOUCHED", "STAGE_CONVERTED",
+	WORKING_KEY, IDLE_KEY, WALKING_KEY, FACTORY_KEY, NO_WORKPLACE_KEY,
+	HOUSE_KEY, HOMELESS_KEY, LEADER_KEY, DISBELIEVER_KEY, NO_TRAITS_KEY, HIDDEN_KEY,
+	TOTAL_KEY, FIELD_KEY, IDLE_INFLUENCE_KEY, OUTSIDE_KEY, LEADERS_KEY,
+	DISBELIEVERS_KEY, OWN_DISBELIEF_KEY, UNKNOWN_KEY,
+]
+## Influences smaller than this (Faith per second) are not listed.
+const MIN_INFLUENCE: float = 0.0005
+const RAISE_COLOR: Color = Color("f2a03d")
+const LOWER_COLOR: Color = Color("7fd0f0")
+
+const MARGIN: int = 4
+const WIDTH: int = 120
+const FONT_SIZE: int = 8
+const TITLE_COLOR: Color = Color("f5d742")
+const BACKGROUND: Color = Color(0.0, 0.0, 0.0, 0.55)
+
+var _world: World
+var _selection: SelectionController
+var _people_view: PeopleView
+var _panel: PanelContainer
+var _box: VBoxContainer
+var _title: Label
+## Label pool below the title, grown on demand.
+var _lines: Array[Label] = []
+var _visible_lines: int = -1
+
+
+func setup(world: World, selection: SelectionController, people_view: PeopleView) -> void:
+	_world = world
+	_selection = selection
+	_people_view = people_view
+
+
+func _ready() -> void:
+	_panel = PanelContainer.new()
+	_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_panel.custom_minimum_size = Vector2(WIDTH, 0)
+	var style: StyleBoxFlat = StyleBoxFlat.new()
+	style.bg_color = BACKGROUND
+	style.set_content_margin_all(4)
+	_panel.add_theme_stylebox_override("panel", style)
+	_box = VBoxContainer.new()
+	_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_box.add_theme_constant_override("separation", 0)
+	_panel.add_child(_box)
+	_title = _make_label(_box, TITLE_COLOR)
+	add_child(_panel)
+	_panel.visible = false
+
+
+func _process(_delta: float) -> void:
+	if _selection == null:
+		return
+	var selected: Array[Person] = _selection.selected
+	_panel.visible = not selected.is_empty()
+	if selected.is_empty():
+		return
+	if selected.size() > 1:
+		_show_count(selected.size())
+	else:
+		_show_person(selected[0])
+	var screen: Vector2 = _panel.get_viewport_rect().size
+	_panel.position = Vector2(screen.x - _panel.size.x - MARGIN, MARGIN)
+
+
+func _show_count(count: int) -> void:
+	_title.text = tr(COUNT_KEY) % count
+	_finish_lines(0)
+
+
+func _show_person(person: Person) -> void:
+	_title.text = tr(TITLE_KEY) % person.id
+	var line: int = 0
+	line = _set_line(line, tr(FAITH_KEY) % int(person.faith))
+	line = _set_line(line, tr(STAGE_KEY) % tr(STAGE_KEYS[person.stage()]))
+	line = _set_line(line, tr(STATE_KEY) % tr(_state_key(person)))
+	line = _set_line(line, tr(WORKPLACE_KEY) % (tr(FACTORY_KEY) % person.factory.id if person.factory != null else tr(NO_WORKPLACE_KEY)))
+	line = _set_line(line, tr(HOME_KEY) % (tr(HOUSE_KEY) % person.home.id if person.home != null else tr(HOMELESS_KEY)))
+	line = _set_line(line, tr(TRAITS_KEY) % _traits_text(person))
+	line = _add_influences(line, person)
+	_finish_lines(line)
+
+
+## Total Faith change as a heading, then every non-zero source.
+func _add_influences(line: int, person: Person) -> int:
+	if _world == null:
+		return line
+	var parts: FaithBreakdown = FaithSystem.breakdown_in(person, _world.people, _world.field, _world.rules)
+	line = _set_line(line, " ")
+	line = _set_line(line, tr(TOTAL_KEY) % parts.total(), TITLE_COLOR)
+	var show_hidden: bool = _people_view != null and _people_view.show_hidden_traits
+	var unknown: float = 0.0
+	var leaders: float = parts.leaders_known
+	var disbelievers: float = parts.disbelievers_known
+	var own_disbelief: float = parts.own_disbelief
+	if show_hidden:
+		leaders += parts.leaders_hidden
+		disbelievers += parts.disbelievers_hidden
+	else:
+		unknown += parts.leaders_hidden + parts.disbelievers_hidden
+		if parts.own_disbelief_hidden:
+			unknown += own_disbelief
+			own_disbelief = 0.0
+	var sources: Array = [
+		[FIELD_KEY, parts.field],
+		[IDLE_INFLUENCE_KEY, parts.idle],
+		[OUTSIDE_KEY, parts.outside_field],
+		[LEADERS_KEY, leaders],
+		[DISBELIEVERS_KEY, disbelievers],
+		[OWN_DISBELIEF_KEY, own_disbelief],
+		[UNKNOWN_KEY, unknown],
+	]
+	for source: Array in sources:
+		var value: float = source[1]
+		if absf(value) >= MIN_INFLUENCE:
+			line = _set_line(line, tr(source[0]) % value, RAISE_COLOR if value > 0.0 else LOWER_COLOR)
+	return line
+
+
+## Writes one line below the title and returns the next line index.
+func _set_line(index: int, text: String, color: Color = Color.WHITE) -> int:
+	while _lines.size() <= index:
+		_lines.append(_make_label(_box, Color.WHITE))
+	var label: Label = _lines[index]
+	label.text = text
+	label.add_theme_color_override("font_color", color)
+	label.visible = true
+	return index + 1
+
+
+## Hides unused lines. Containers do not shrink on their own, so the panel
+## is resized whenever the number of lines changes.
+func _finish_lines(used: int) -> void:
+	for i: int in range(used, _lines.size()):
+		_lines[i].visible = false
+	if used != _visible_lines:
+		_visible_lines = used
+		_panel.reset_size()
+
+
+func _state_key(person: Person) -> String:
+	if person.is_moving():
+		return WALKING_KEY
+	return WORKING_KEY if person.working else IDLE_KEY
+
+
+## Revealed traits only, unless the hidden-traits debug view is on.
+func _traits_text(person: Person) -> String:
+	var show_hidden: bool = _people_view != null and _people_view.show_hidden_traits
+	var parts: Array[String] = []
+	if person.is_leader and (person.leader_revealed or show_hidden):
+		parts.append(tr(LEADER_KEY) + ("" if person.leader_revealed else " " + tr(HIDDEN_KEY)))
+	if person.is_disbeliever and (person.disbeliever_revealed or show_hidden):
+		parts.append(tr(DISBELIEVER_KEY) + ("" if person.disbeliever_revealed else " " + tr(HIDDEN_KEY)))
+	return ", ".join(parts) if not parts.is_empty() else tr(NO_TRAITS_KEY)
+
+
+func _make_label(parent: Control, color: Color) -> Label:
+	var label: Label = Label.new()
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# The text is formatted here, so the label must not translate it again.
+	label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	label.add_theme_font_size_override("font_size", FONT_SIZE)
+	label.add_theme_color_override("font_color", color)
+	parent.add_child(label)
+	return label

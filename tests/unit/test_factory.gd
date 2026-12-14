@@ -11,7 +11,7 @@ func before_each() -> void:
 	var person_rules: PersonRules = PersonRules.new()
 	person_rules.walk_speed = 1.0
 	person_rules.return_after_seconds = 2.0
-	_world = World.new(HexMap.new(30, 30), null, 0, person_rules)
+	_world = World.new(HexMap.new(30, 30), GameRules.create(null, person_rules))
 	_karburator_type = KarburatorType.new()
 	_karburator_type.peak_faith_rate = 0.2
 	_karburator_type.field_radius = 8

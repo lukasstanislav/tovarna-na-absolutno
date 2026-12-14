@@ -8,6 +8,7 @@ func test_legend_keys_are_translated() -> void:
 	var keys: Array[String] = Legend.LINES.duplicate()
 	keys.append(Legend.TITLE)
 	keys.append_array(Hud.KEYS)
+	keys.append_array(SelectionPanel.KEYS)
 	for locale: String in LOCALES:
 		var translation: Translation = TranslationServer.get_translation_object(locale)
 		assert_not_null(translation, "locale %s" % locale)

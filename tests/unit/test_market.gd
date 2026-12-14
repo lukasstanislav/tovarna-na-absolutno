@@ -18,10 +18,10 @@ func _steady_income(goods_per_second: float) -> float:
 	var delta: float = World.TICK_SECONDS
 	for i: int in 3000:
 		market.step(goods_per_second * delta, delta)
-	var before: float = market.money
+	var before: float = market.income_total
 	for i: int in World.TICKS_PER_SECOND:
 		market.step(goods_per_second * delta, delta)
-	return market.money - before
+	return market.income_total - before
 
 
 # --- Price curve ---
@@ -57,7 +57,7 @@ func test_glut_is_absorbed_over_time() -> void:
 func test_selling_earns_current_price() -> void:
 	var market: Market = Market.new(_rules)
 	market.step(1.0, World.TICK_SECONDS)
-	assert_almost_eq(market.money, 10.0, 0.0001)
+	assert_almost_eq(market.income_total, 10.0, 0.0001)
 	assert_almost_eq(market.total_sold, 1.0, 0.0001)
 
 
@@ -81,7 +81,7 @@ func test_market_data_file_loads() -> void:
 func _factory_world() -> Array:
 	var person_rules: PersonRules = PersonRules.new()
 	person_rules.walk_speed = 1.0
-	var world: World = World.new(HexMap.new(30, 30), null, 0, person_rules, _rules)
+	var world: World = World.new(HexMap.new(30, 30), GameRules.create(null, person_rules, _rules))
 	var karburator_type: KarburatorType = KarburatorType.new()
 	karburator_type.field_radius = 8
 	karburator_type.peak_faith_rate = 0.2

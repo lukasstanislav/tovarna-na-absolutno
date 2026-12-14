@@ -5,6 +5,7 @@ extends Node2D
 ## Factory: brown block, grey with a red outline without power. Pips below
 ## show its slots: white = working, grey = assigned but not working,
 ## dark = free, red = closed by throttling.
+## House: pale block with a roof. Pips below: white = bed taken, dark = free.
 
 const KARBURATOR_COLOR: Color = Color("2b2b33")
 const KARBURATOR_STOPPED_COLOR: Color = Color("77777f")
@@ -21,6 +22,12 @@ const PIP_WORKING: Color = Color.WHITE
 const PIP_ASSIGNED: Color = Color("9a9aa0")
 const PIP_FREE: Color = Color(0.0, 0.0, 0.0, 0.5)
 const PIP_CLOSED: Color = Color("d6402a")
+
+const HOUSE_SIZE: Vector2 = Vector2(14, 9)
+const HOUSE_COLOR: Color = Color("c9b79a")
+const ROOF_COLOR: Color = Color("8c4a3a")
+const ROOF_HEIGHT: float = 5.0
+const PIP_TAKEN: Color = Color.WHITE
 
 var _world: World
 
@@ -42,6 +49,33 @@ func _draw() -> void:
 		draw_circle(HexLayout.hex_to_pixel(karburator.hex), KARBURATOR_RADIUS, color)
 	for factory: Factory in _world.factories:
 		_draw_factory(factory)
+	for house: House in _world.houses:
+		_draw_house(house)
+
+
+func _draw_house(house: House) -> void:
+	var center: Vector2 = HexLayout.hex_to_pixel(house.hex)
+	var body: Rect2 = Rect2(center - HOUSE_SIZE * 0.5 + Vector2(0, 2), HOUSE_SIZE)
+	draw_rect(body, HOUSE_COLOR)
+	var roof: PackedVector2Array = PackedVector2Array([
+		Vector2(body.position.x - 1, body.position.y),
+		Vector2(body.end.x + 1, body.position.y),
+		Vector2(center.x, body.position.y - ROOF_HEIGHT),
+	])
+	draw_colored_polygon(roof, ROOF_COLOR)
+	var taken: int = _world.residents(house).size()
+	var colors: Array[Color] = []
+	for i: int in house.type.beds:
+		colors.append(PIP_TAKEN if i < taken else PIP_FREE)
+	_draw_pips(center, colors)
+
+
+## A row of small squares under a building.
+func _draw_pips(center: Vector2, colors: Array[Color]) -> void:
+	var left: float = center.x - (colors.size() - 1) * PIP_STEP * 0.5
+	for i: int in colors.size():
+		var pip_center: Vector2 = Vector2(left + i * PIP_STEP, center.y + PIP_OFFSET_Y)
+		draw_rect(Rect2(pip_center - Vector2.ONE * PIP_SIZE * 0.5, Vector2.ONE * PIP_SIZE), colors[i])
 
 
 func _draw_factory(factory: Factory) -> void:
@@ -56,9 +90,8 @@ func _draw_factory(factory: Factory) -> void:
 	for person: Person in workers:
 		if person.working:
 			working += 1
-	var slots: int = factory.type.worker_slots
-	var left: float = center.x - (slots - 1) * PIP_STEP * 0.5
-	for i: int in slots:
+	var colors: Array[Color] = []
+	for i: int in factory.type.worker_slots:
 		var color: Color = PIP_FREE
 		if i >= factory.open_slots:
 			color = PIP_CLOSED
@@ -66,5 +99,5 @@ func _draw_factory(factory: Factory) -> void:
 			color = PIP_WORKING
 		elif i < workers.size():
 			color = PIP_ASSIGNED
-		var pip_center: Vector2 = Vector2(left + i * PIP_STEP, center.y + PIP_OFFSET_Y)
-		draw_rect(Rect2(pip_center - Vector2.ONE * PIP_SIZE * 0.5, Vector2.ONE * PIP_SIZE), color)
+		colors.append(color)
+	_draw_pips(center, colors)

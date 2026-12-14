@@ -8,8 +8,9 @@ extends Node2D
 ##   B            build or remove a large Karburátor on the hovered hex
 ##   K            start or stop the Karburátor on the hovered hex
 ##   F            build or remove a factory on the hovered hex
+##   R            build or remove a house on the hovered hex
 ##   Q / E        close or open one worker slot of the hovered factory
-##   P            spawn a person on the hovered hex
+##   P            hire a person into a free bed
 ##   T            debug: show hidden traits
 ##   H            toggle the heatmap
 ##   Space        pause, 1/2/3 game speed 1x/5x/20x
@@ -18,10 +19,10 @@ extends Node2D
 
 const MAP_WIDTH: int = 40
 const MAP_HEIGHT: int = 30
-const START_PEOPLE: int = 40
-const START_PEOPLE_RADIUS: int = 12
 const START_MAX_FAITH: float = 20.0
 const START_FACTORY_OFFSET: Vector2i = Vector2i(3, 1)
+## Houses outside the field, west of the reactor. Filled with residents.
+const START_HOUSE_OFFSETS: Array[Vector2i] = [Vector2i(-10, 0), Vector2i(-10, 3), Vector2i(-9, -3)]
 const RANDOM_SEED: int = 1922
 const SPEEDS: Array[int] = [1, 5, 20]
 ## Upper bound so a long frame cannot snowball into ever more ticks.
@@ -31,6 +32,8 @@ const FAITH_RULES: FaithRules = preload("res://data/faith_rules.tres")
 const PERSON_RULES: PersonRules = preload("res://data/person_rules.tres")
 const FACTORY: FactoryType = preload("res://data/factory.tres")
 const MARKET_RULES: MarketRules = preload("res://data/market_rules.tres")
+const ECONOMY_RULES: EconomyRules = preload("res://data/economy_rules.tres")
+const HOUSE: HouseType = preload("res://data/house.tres")
 
 var _world: World
 var _tick_accumulator: float = 0.0
@@ -43,21 +46,24 @@ var _paused: bool = false
 @onready var _people_view: PeopleView = $PeopleView
 @onready var _selection: SelectionController = $SelectionController
 @onready var _hud: Hud = $Hud
+@onready var _selection_panel: SelectionPanel = $SelectionPanel
 @onready var _camera: CameraController = $Camera
 
 
 func _ready() -> void:
-	_world = World.new(HexMap.new(MAP_WIDTH, MAP_HEIGHT), FAITH_RULES, RANDOM_SEED, PERSON_RULES, MARKET_RULES)
+	var rules: GameRules = GameRules.create(FAITH_RULES, PERSON_RULES, MARKET_RULES, ECONOMY_RULES)
+	_world = World.new(HexMap.new(MAP_WIDTH, MAP_HEIGHT), rules, RANDOM_SEED)
 	_map_view.setup(_world.map)
 	_field_overlay.setup(_world)
 	_building_view.setup(_world)
 	_people_view.setup(_world)
 	_selection.setup(_world, _people_view)
 	_hud.setup(_world)
+	_selection_panel.setup(_world, _selection, _people_view)
 	_camera.bounds = HexLayout.bounds_of(_world.map.hexes())
 	_camera.position = _camera.bounds.get_center()
-	_world.build_karburator(KARBURATOR_LARGE, _world.map.center())
-	_spawn_start_people()
+	_world.build_karburator(KARBURATOR_LARGE, _world.map.center(), true)
+	_start_houses()
 	_start_factory()
 
 
@@ -87,7 +93,13 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("speed_3"):
 		_speed = SPEEDS[2]
 	elif event.is_action_pressed("spawn_person"):
-		_world.spawn_person(_hovered_hex())
+		_world.hire_person()
+	elif event.is_action_pressed("build_house"):
+		var house: House = _world.house_at(_hovered_hex())
+		if house == null:
+			_world.build_house(HOUSE, _hovered_hex())
+		else:
+			_world.remove_house(house)
 	elif event.is_action_pressed("toggle_hidden_traits"):
 		_people_view.set_show_hidden_traits(not _people_view.show_hidden_traits)
 	elif event.is_action_pressed("build_karburator"):
@@ -117,21 +129,21 @@ func _hovered_hex() -> Vector2i:
 	return HexLayout.pixel_to_hex(get_local_mouse_position())
 
 
-## Scatters people around the map center, some inside the field, some outside.
-func _spawn_start_people() -> void:
+## Free starting houses, each full of residents standing around it.
+func _start_houses() -> void:
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = RANDOM_SEED
-	var candidates: Array[Vector2i] = Hex.in_range(_world.map.center(), START_PEOPLE_RADIUS)
-	var spawned: int = 0
-	while spawned < START_PEOPLE:
-		var hex: Vector2i = candidates[rng.randi_range(0, candidates.size() - 1)]
-		if _world.spawn_person(hex, rng.randf_range(0.0, START_MAX_FAITH)) != null:
-			spawned += 1
+	for offset: Vector2i in START_HOUSE_OFFSETS:
+		var house: House = _world.build_house(HOUSE, _world.map.center() + offset, true)
+		var around: Array[Vector2i] = Hex.ring(house.hex, 1)
+		for i: int in HOUSE.beds:
+			var person: Person = _world.spawn_person(around[i % around.size()], rng.randf_range(0.0, START_MAX_FAITH))
+			person.home = house
 
 
 ## One powered factory near the reactor, staffed by the nearest people.
 func _start_factory() -> void:
-	var factory: Factory = _world.build_factory(FACTORY, _world.map.center() + START_FACTORY_OFFSET)
+	var factory: Factory = _world.build_factory(FACTORY, _world.map.center() + START_FACTORY_OFFSET, true)
 	var by_distance: Array[Person] = _world.people.duplicate()
 	by_distance.sort_custom(func(a: Person, b: Person) -> bool:
 		return Hex.distance(a.hex, factory.hex) < Hex.distance(b.hex, factory.hex))

@@ -53,10 +53,11 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _process(_delta: float) -> void:
-	# Converted people have left MEAS and can no longer be commanded.
+	# Converted people have left MEAS and can no longer be commanded;
+	# unpaid people may have left the map.
 	var still_ours: Array[Person] = []
 	for person: Person in selected:
-		if not person.is_converted():
+		if not person.is_converted() and _world.people.has(person):
 			still_ours.append(person)
 	selected = still_ours
 	queue_redraw()

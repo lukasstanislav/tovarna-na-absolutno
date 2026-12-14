@@ -5,6 +5,7 @@ extends RefCounted
 
 signal karburators_changed
 signal factories_changed
+signal houses_changed
 signal field_changed
 signal people_changed
 signal ticked
@@ -22,9 +23,12 @@ const NO_HEX: Vector2i = Vector2i(2147483647, 2147483647)
 var map: HexMap
 var rules: FaithRules
 var person_rules: PersonRules
+var economy_rules: EconomyRules
 var pathfinder: Pathfinder
+var money: float = 0.0
 var karburators: Array[Karburator] = []
 var factories: Array[Factory] = []
+var houses: Array[House] = []
 var market: Market
 var field: AbsoluteField = AbsoluteField.new()
 var people: Array[Person] = []
@@ -33,14 +37,18 @@ var tick_count: int = 0
 var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _next_person_id: int = 1
 var _next_factory_id: int = 1
+var _next_house_id: int = 1
+var _unpaid_time: float = 0.0
 
 
-func _init(p_map: HexMap, p_rules: FaithRules = null, p_seed: int = 0,
-		p_person_rules: PersonRules = null, p_market_rules: MarketRules = null) -> void:
+func _init(p_map: HexMap, p_rules: GameRules = null, p_seed: int = 0) -> void:
+	var game_rules: GameRules = p_rules if p_rules != null else GameRules.create()
 	map = p_map
-	market = Market.new(p_market_rules if p_market_rules != null else MarketRules.new())
-	rules = p_rules if p_rules != null else FaithRules.new()
-	person_rules = p_person_rules if p_person_rules != null else PersonRules.new()
+	rules = game_rules.faith
+	person_rules = game_rules.person
+	economy_rules = game_rules.economy
+	market = Market.new(game_rules.market)
+	money = economy_rules.start_money
 	pathfinder = Pathfinder.new(map)
 	rng.seed = p_seed
 
@@ -48,7 +56,8 @@ func _init(p_map: HexMap, p_rules: FaithRules = null, p_seed: int = 0,
 ## Advances the simulation by exactly one tick.
 func tick() -> void:
 	MovementSystem.step(people, person_rules, TICK_SECONDS)
-	market.step(_update_work(TICK_SECONDS), TICK_SECONDS)
+	money += market.step(_update_work(TICK_SECONDS), TICK_SECONDS)
+	_pay_wages(TICK_SECONDS)
 	FaithSystem.step(people, field, rules, TICK_SECONDS)
 	_reveal_traits()
 	tick_count += 1
@@ -62,9 +71,44 @@ func factory_at(hex: Vector2i) -> Factory:
 	return null
 
 
+func house_at(hex: Vector2i) -> House:
+	for house: House in houses:
+		if house.hex == hex:
+			return house
+	return null
+
+
 ## One building per hex.
 func has_building(hex: Vector2i) -> bool:
-	return karburator_at(hex) != null or factory_at(hex) != null
+	return karburator_at(hex) != null or factory_at(hex) != null or house_at(hex) != null
+
+
+func residents(house: House) -> Array[Person]:
+	var result: Array[Person] = []
+	for person: Person in people:
+		if person.home == house:
+			result.append(person)
+	return result
+
+
+func total_beds() -> int:
+	var beds: int = 0
+	for house: House in houses:
+		beds += house.type.beds
+	return beds
+
+
+## People who still work for MEAS and draw a wage.
+func payroll_count() -> int:
+	var count: int = 0
+	for person: Person in people:
+		if not person.is_converted():
+			count += 1
+	return count
+
+
+func wages_per_second() -> float:
+	return payroll_count() * economy_rules.wage_per_second
 
 
 func factory_workers(factory: Factory) -> Array[Person]:
@@ -84,9 +128,10 @@ func karburator_at(hex: Vector2i) -> Karburator:
 
 # --- Commands ---
 
-## Returns the new reactor, or null if the hex is outside the map or taken.
-func build_karburator(type: KarburatorType, hex: Vector2i) -> Karburator:
-	if not map.has_hex(hex) or has_building(hex):
+## Returns the new reactor, or null if the hex is outside the map or taken,
+## or money does not cover the cost. `free` skips the cost (scenario setup).
+func build_karburator(type: KarburatorType, hex: Vector2i, free: bool = false) -> Karburator:
+	if not map.has_hex(hex) or has_building(hex) or not _pay(type.cost, free):
 		return null
 	var karburator: Karburator = Karburator.new(type, hex)
 	karburators.append(karburator)
@@ -191,9 +236,10 @@ func _assign_path(person: Person, target: Vector2i) -> bool:
 	return true
 
 
-## Returns the new factory, or null if the hex is outside the map or taken.
-func build_factory(type: FactoryType, hex: Vector2i) -> Factory:
-	if not map.has_hex(hex) or has_building(hex):
+## Returns the new factory, or null if the hex is outside the map or taken,
+## or money does not cover the cost. `free` skips the cost (scenario setup).
+func build_factory(type: FactoryType, hex: Vector2i, free: bool = false) -> Factory:
+	if not map.has_hex(hex) or has_building(hex) or not _pay(type.cost, free):
 		return null
 	var factory: Factory = Factory.new(_next_factory_id, type, hex)
 	_next_factory_id += 1
@@ -201,6 +247,69 @@ func build_factory(type: FactoryType, hex: Vector2i) -> Factory:
 	_update_power()
 	factories_changed.emit()
 	return factory
+
+
+## Returns the new house, or null if the hex is outside the map or taken,
+## or money does not cover the cost. `free` skips the cost (scenario setup).
+func build_house(type: HouseType, hex: Vector2i, free: bool = false) -> House:
+	if not map.has_hex(hex) or has_building(hex) or not _pay(type.cost, free):
+		return null
+	var house: House = House.new(_next_house_id, type, hex)
+	_next_house_id += 1
+	houses.append(house)
+	houses_changed.emit()
+	return house
+
+
+## Residents become homeless. No refund.
+func remove_house(house: House) -> void:
+	if not houses.has(house):
+		return
+	for person: Person in residents(house):
+		person.home = null
+	houses.erase(house)
+	houses_changed.emit()
+	people_changed.emit()
+
+
+## Gives the person a bed in the nearest house with room. False if none.
+func assign_home(person: Person) -> bool:
+	var best: House = null
+	for house: House in houses:
+		if residents(house).size() >= house.type.beds:
+			continue
+		if best == null or Hex.distance(person.hex, house.hex) < Hex.distance(person.hex, best.hex):
+			best = house
+	if best == null:
+		return false
+	person.home = best
+	people_changed.emit()
+	return true
+
+
+## Hires a new person into a free bed: they appear next to that house.
+## Returns null if money does not cover the hire cost or no bed is free.
+func hire_person() -> Person:
+	if money < economy_rules.hire_cost:
+		return null
+	for house: House in houses:
+		if residents(house).size() >= house.type.beds:
+			continue
+		var hex: Vector2i = _nearest_free_hex(house.hex, house.hex, occupancy())
+		if hex == NO_HEX:
+			continue
+		var person: Person = spawn_person(hex)
+		person.home = house
+		money -= economy_rules.hire_cost
+		return person
+	return null
+
+
+## The person leaves the map for good: frees their bed and factory slot.
+func remove_person(person: Person) -> void:
+	if people.has(person):
+		people.erase(person)
+		people_changed.emit()
 
 
 func remove_factory(factory: Factory) -> void:
@@ -283,6 +392,46 @@ func _update_work(delta: float) -> float:
 	for person: Person in to_return:
 		order_group_move([person] as Array[Person], person.factory.hex)
 	return produced
+
+
+func _pay(cost: float, free: bool) -> bool:
+	if free:
+		return true
+	if money < cost:
+		return false
+	money -= cost
+	return true
+
+
+## Pays wages. When money runs out, one unpaid person leaves every
+## leave_interval_seconds: disbelievers first, newest hires first.
+func _pay_wages(delta: float) -> void:
+	var due: float = wages_per_second() * delta
+	if due <= 0.0:
+		return
+	if money >= due:
+		money -= due
+		_unpaid_time = 0.0
+		return
+	money = 0.0
+	_unpaid_time += delta
+	if _unpaid_time >= economy_rules.leave_interval_seconds:
+		_unpaid_time = 0.0
+		var leaving: Person = _next_to_leave()
+		if leaving != null:
+			remove_person(leaving)
+
+
+func _next_to_leave() -> Person:
+	var best: Person = null
+	for person: Person in people:
+		if person.is_converted():
+			continue
+		if best == null \
+				or (person.is_disbeliever and not best.is_disbeliever) \
+				or (person.is_disbeliever == best.is_disbeliever and person.id > best.id):
+			best = person
+	return best
 
 
 func _update_power() -> void:

@@ -139,7 +139,7 @@ func test_result_does_not_depend_on_order() -> void:
 func test_trait_chances_zero_and_one() -> void:
 	_rules.leader_chance = 1.0
 	_rules.disbeliever_chance = 0.0
-	var world: World = World.new(_map, _rules)
+	var world: World = World.new(_map, GameRules.create(_rules))
 	for i: int in 20:
 		var person: Person = world.spawn_person(_map.center() + Vector2i(i % 5, 0))
 		assert_true(person.is_leader)
@@ -148,7 +148,7 @@ func test_trait_chances_zero_and_one() -> void:
 
 func test_traits_start_hidden() -> void:
 	_rules.leader_chance = 1.0
-	var world: World = World.new(_map, _rules)
+	var world: World = World.new(_map, GameRules.create(_rules))
 	assert_false(world.spawn_person(_map.center()).leader_revealed)
 
 
@@ -156,7 +156,7 @@ func test_traits_get_revealed_over_time() -> void:
 	_rules.leader_chance = 1.0
 	_rules.disbeliever_chance = 1.0
 	_rules.trait_reveal_per_second = 1000.0
-	var world: World = World.new(_map, _rules)
+	var world: World = World.new(_map, GameRules.create(_rules))
 	var person: Person = world.spawn_person(_map.center())
 	world.tick()
 	assert_true(person.leader_revealed)
@@ -165,7 +165,7 @@ func test_traits_get_revealed_over_time() -> void:
 
 func test_no_reveal_when_rate_is_zero() -> void:
 	_rules.leader_chance = 1.0
-	var world: World = World.new(_map, _rules)
+	var world: World = World.new(_map, GameRules.create(_rules))
 	var person: Person = world.spawn_person(_map.center())
 	for i: int in 100:
 		world.tick()
@@ -178,7 +178,7 @@ func test_same_seed_gives_same_traits() -> void:
 	var first: Array[String] = []
 	var second: Array[String] = []
 	for result: Array[String] in [first, second]:
-		var world: World = World.new(_map, _rules, 42)
+		var world: World = World.new(_map, GameRules.create(_rules), 42)
 		for i: int in 30:
 			var person: Person = world.spawn_person(_map.center() + Vector2i(i % 5, 0))
 			result.append("%s%s" % [int(person.is_leader), int(person.is_disbeliever)])

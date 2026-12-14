@@ -7,3 +7,4 @@ extends Resource
 @export var max_karburator_distance: int = 0
 ## Goods produced per second by each worker who is actually working.
 @export var goods_per_worker_per_second: float = 0.0
+@export var cost: float = 0.0

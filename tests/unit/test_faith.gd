@@ -12,7 +12,7 @@ func before_each() -> void:
 	_type.field_radius = 4
 	_rules = FaithRules.new()
 	_rules.decay_outside_field = 0.1
-	_world = World.new(HexMap.new(30, 30), _rules)
+	_world = World.new(HexMap.new(30, 30), GameRules.create(_rules))
 
 
 func _far_hex() -> Vector2i:

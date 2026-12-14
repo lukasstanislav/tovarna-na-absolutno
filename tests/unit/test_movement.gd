@@ -10,7 +10,7 @@ func before_each() -> void:
 	_map = HexMap.new(20, 20)
 	_person_rules = PersonRules.new()
 	_person_rules.walk_speed = 1.0
-	_world = World.new(_map, null, 0, _person_rules)
+	_world = World.new(_map, GameRules.create(null, _person_rules))
 
 
 func _ticks(count: int) -> void:

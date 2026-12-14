@@ -4,7 +4,8 @@ extends RefCounted
 ## current price and adds to the glut, which the market slowly absorbs.
 
 var rules: MarketRules
-var money: float = 0.0
+## Everything earned so far. The money itself lives in World.
+var income_total: float = 0.0
 ## Unabsorbed goods on the market. Drives the price down.
 var glut: float = 0.0
 var total_sold: float = 0.0
@@ -20,9 +21,12 @@ func price() -> float:
 	return rules.base_price * exp(-glut / rules.glut_scale)
 
 
-func step(goods: float, delta: float) -> void:
-	money += goods * price()
+## Sells `goods` and returns what they earned.
+func step(goods: float, delta: float) -> float:
+	var earned: float = goods * price()
+	income_total += earned
 	total_sold += goods
 	glut += goods
 	glut -= glut * rules.absorption_rate * delta
 	sales_rate = goods / delta if delta > 0.0 else 0.0
+	return earned

@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="HouseType" format=3]
+
+[ext_resource type="Script" path="res://sim/house_type.gd" id="1_gj1xw"]
+
+[resource]
+script = ExtResource("1_gj1xw")
+beds = 6
+cost = 100.0

@@ -6,3 +6,4 @@
 script = ExtResource("1_ydqjm")
 peak_faith_rate = 0.2
 field_radius = 8
+cost = 500.0

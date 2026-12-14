@@ -9,7 +9,7 @@ func before_each() -> void:
 	_map = HexMap.new(20, 20)
 	var person_rules: PersonRules = PersonRules.new()
 	person_rules.walk_speed = 1.0
-	_world = World.new(_map, null, 0, person_rules)
+	_world = World.new(_map, GameRules.create(null, person_rules))
 
 
 func _fill(hex: Vector2i, count: int) -> Array[Person]:

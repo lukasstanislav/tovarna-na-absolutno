@@ -7,3 +7,4 @@ script = ExtResource("1_t3tip")
 worker_slots = 6
 max_karburator_distance = 5
 goods_per_worker_per_second = 0.5
+cost = 250.0

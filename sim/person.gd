@@ -16,6 +16,8 @@ var faith: float = 0.0
 var working: bool = false
 ## Assigned workplace, or null. Kept while the person is sent elsewhere.
 var factory: Factory = null
+## Where this person sleeps, or null when homeless.
+var home: House = null
 ## Seconds spent standing away from the assigned factory.
 var away_time: float = 0.0
 

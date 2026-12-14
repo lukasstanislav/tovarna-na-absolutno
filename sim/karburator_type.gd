@@ -7,3 +7,4 @@ extends Resource
 ## Hexes reached by the field. Strength falls linearly with distance and
 ## reaches zero one hex beyond this radius, so the edge ring still gets some.
 @export var field_radius: int = 0
+@export var cost: float = 0.0

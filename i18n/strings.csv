@@ -7,7 +7,7 @@ LEGEND_CAMERA,"WASD, arrows, two fingers: move view","WASD, šipky, dva prsty: p
 LEGEND_ZOOM,"Wheel, pinch: zoom","Kolečko, sevření prstů: přiblížení"
 LEGEND_BUILD,B: build or remove Karburátor,B: postavit nebo zbourat Karburátor
 LEGEND_KARBURATOR,K: start or stop Karburátor,K: spustit nebo zastavit Karburátor
-LEGEND_SPAWN,P: add person,P: přidat člověka
+LEGEND_SPAWN,P: hire a person (needs a free bed),P: najmout člověka (potřebuje volné lůžko)
 LEGEND_HEATMAP,H: heatmap,H: teplotní mapa
 LEGEND_TRAITS,T: show hidden traits,T: ukázat skryté vlastnosti
 LEGEND_TIME,"Space: pause, 1 2 3: speed","Mezerník: pauza, 1 2 3: rychlost"
@@ -19,3 +19,36 @@ LEGEND_THROTTLE,"Q, E: close or open a factory slot","Q, E: zavřít nebo otevř
 HUD_MONEY,Money: %d,Peníze: %d
 HUD_PRICE,Price: %.2f,Cena: %.2f
 HUD_SALES,Selling: %.1f/s for %.1f/s,Prodej: %.1f/s za %.1f/s
+LEGEND_HOUSE,R: build or remove house,R: postavit nebo zbourat dům
+HUD_PEOPLE,People: %d / %d beds,Lidé: %d / %d lůžek
+HUD_WAGES,Wages: %.1f/s,Mzdy: %.1f/s
+PANEL_PERSON,Person #%d,Člověk č. %d
+PANEL_SELECTED_COUNT,Selected people: %d,Vybraní lidé: %d
+PANEL_FAITH,Faith: %d,Víra: %d
+PANEL_STAGE,Stage: %s,Stupeň: %s
+PANEL_STATE,Doing: %s,Činnost: %s
+PANEL_WORKPLACE,Workplace: %s,Pracoviště: %s
+PANEL_HOME,Home: %s,Domov: %s
+PANEL_TRAITS,Traits: %s,Vlastnosti: %s
+STAGE_CALM,calm,klidný
+STAGE_TOUCHED,touched,zasažený
+STAGE_CONVERTED,converted,obrácený
+STATE_WORKING,working,pracuje
+STATE_IDLE,idle,nečinný
+STATE_WALKING,walking,jde
+WORKPLACE_FACTORY,factory #%d,továrna č. %d
+WORKPLACE_NONE,none,žádné
+HOME_HOUSE,house #%d,dům č. %d
+HOME_NONE,homeless,bez domova
+TRAIT_LEADER,leader,vůdce
+TRAIT_DISBELIEVER,disbeliever,nevěřící
+TRAITS_NONE_KNOWN,none known,žádné známé
+TRAIT_HIDDEN,(hidden),(skrytá)
+INFLUENCE_TOTAL,Faith change: %+.2f/s,Změna víry: %+.2f/s
+INFLUENCE_FIELD,Absolute field: %+.2f/s,Pole Absolutna: %+.2f/s
+INFLUENCE_IDLE,Idling: %+.2f/s,Nečinnost: %+.2f/s
+INFLUENCE_OUTSIDE,Outside any field: %+.2f/s,Mimo pole: %+.2f/s
+INFLUENCE_LEADERS,Leaders nearby: %+.2f/s,Vůdci v okolí: %+.2f/s
+INFLUENCE_DISBELIEVERS,Disbelievers nearby: %+.2f/s,Nevěřící v okolí: %+.2f/s
+INFLUENCE_OWN_DISBELIEF,Own disbelief: %+.2f/s,Vlastní nevíra: %+.2f/s
+INFLUENCE_UNKNOWN,Unknown: %+.2f/s,Neznámé: %+.2f/s
