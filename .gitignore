@@ -1,0 +1,11 @@
+# Godot 4
+.godot/
+/android/
+
+# Exports
+/build/
+
+# OS / editor
+.DS_Store
+*.swp
+.vscode/
