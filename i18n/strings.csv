@@ -15,4 +15,7 @@ LEGEND_HIDE,F1: hide this help,F1: skrýt nápovědu
 LEGEND_ASSIGN,Right click on factory: assign selected,Pravé tlačítko na továrnu: přidělit vybrané
 LEGEND_UNASSIGN,U: unassign selected,U: zrušit přidělení vybraných
 LEGEND_FACTORY,F: build or remove factory,F: postavit nebo zbourat továrnu
-HUD_GOODS,Goods: %d,Zboží: %d
+LEGEND_THROTTLE,"Q, E: close or open a factory slot","Q, E: zavřít nebo otevřít místo v továrně"
+HUD_MONEY,Money: %d,Peníze: %d
+HUD_PRICE,Price: %.2f,Cena: %.2f
+HUD_SALES,Selling: %.1f/s for %.1f/s,Prodej: %.1f/s za %.1f/s

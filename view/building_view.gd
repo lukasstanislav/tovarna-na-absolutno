@@ -4,7 +4,7 @@ extends Node2D
 ## Karburátor: dark circle, grey when stopped.
 ## Factory: brown block, grey with a red outline without power. Pips below
 ## show its slots: white = working, grey = assigned but not working,
-## dark = free.
+## dark = free, red = closed by throttling.
 
 const KARBURATOR_COLOR: Color = Color("2b2b33")
 const KARBURATOR_STOPPED_COLOR: Color = Color("77777f")
@@ -20,6 +20,7 @@ const PIP_OFFSET_Y: float = 8.0
 const PIP_WORKING: Color = Color.WHITE
 const PIP_ASSIGNED: Color = Color("9a9aa0")
 const PIP_FREE: Color = Color(0.0, 0.0, 0.0, 0.5)
+const PIP_CLOSED: Color = Color("d6402a")
 
 var _world: World
 
@@ -59,7 +60,9 @@ func _draw_factory(factory: Factory) -> void:
 	var left: float = center.x - (slots - 1) * PIP_STEP * 0.5
 	for i: int in slots:
 		var color: Color = PIP_FREE
-		if i < working:
+		if i >= factory.open_slots:
+			color = PIP_CLOSED
+		elif i < working:
 			color = PIP_WORKING
 		elif i < workers.size():
 			color = PIP_ASSIGNED

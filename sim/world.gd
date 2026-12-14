@@ -25,8 +25,7 @@ var person_rules: PersonRules
 var pathfinder: Pathfinder
 var karburators: Array[Karburator] = []
 var factories: Array[Factory] = []
-## Produced and not yet sold. Prices and selling come in milestone 7.
-var goods: float = 0.0
+var market: Market
 var field: AbsoluteField = AbsoluteField.new()
 var people: Array[Person] = []
 var tick_count: int = 0
@@ -37,8 +36,9 @@ var _next_factory_id: int = 1
 
 
 func _init(p_map: HexMap, p_rules: FaithRules = null, p_seed: int = 0,
-		p_person_rules: PersonRules = null) -> void:
+		p_person_rules: PersonRules = null, p_market_rules: MarketRules = null) -> void:
 	map = p_map
+	market = Market.new(p_market_rules if p_market_rules != null else MarketRules.new())
 	rules = p_rules if p_rules != null else FaithRules.new()
 	person_rules = p_person_rules if p_person_rules != null else PersonRules.new()
 	pathfinder = Pathfinder.new(map)
@@ -48,7 +48,7 @@ func _init(p_map: HexMap, p_rules: FaithRules = null, p_seed: int = 0,
 ## Advances the simulation by exactly one tick.
 func tick() -> void:
 	MovementSystem.step(people, person_rules, TICK_SECONDS)
-	_update_work(TICK_SECONDS)
+	market.step(_update_work(TICK_SECONDS), TICK_SECONDS)
 	FaithSystem.step(people, field, rules, TICK_SECONDS)
 	_reveal_traits()
 	tick_count += 1
@@ -237,6 +237,12 @@ func assign_workers(group: Array[Person], factory: Factory) -> int:
 	return assigned.size()
 
 
+## Throttles a factory: only `open_slots` of its workers may work.
+func set_factory_open_slots(factory: Factory, open_slots: int) -> void:
+	factory.open_slots = clampi(open_slots, 0, factory.type.worker_slots)
+	factories_changed.emit()
+
+
 func unassign(group: Array[Person]) -> void:
 	for person: Person in group:
 		person.factory = null
@@ -244,11 +250,14 @@ func unassign(group: Array[Person]) -> void:
 	people_changed.emit()
 
 
-## Who works this tick, goods produced, and workers walking back after
-## standing elsewhere too long. Working means standing on or next to the
-## assigned factory while it has power.
-func _update_work(delta: float) -> void:
+## Who works this tick and workers walking back after standing elsewhere
+## too long. Working means standing next to the assigned factory while it
+## has power and an open slot; slots go to workers in list order.
+## Returns the goods produced.
+func _update_work(delta: float) -> float:
+	var produced: float = 0.0
 	var to_return: Array[Person] = []
+	var slots_used: Dictionary[Factory, int] = {}
 	for person: Person in people:
 		var factory: Factory = person.factory
 		if person.is_converted():
@@ -259,9 +268,11 @@ func _update_work(delta: float) -> void:
 			person.working = false
 			continue
 		var at_work: bool = not person.is_moving() and Hex.distance(person.hex, factory.hex) <= 1
-		person.working = at_work and factory.powered
+		var used: int = slots_used.get(factory, 0)
+		person.working = at_work and factory.powered and used < factory.open_slots
 		if person.working:
-			goods += factory.type.goods_per_worker_per_second * delta
+			slots_used[factory] = used + 1
+			produced += factory.type.goods_per_worker_per_second * delta
 		if at_work or person.is_moving():
 			person.away_time = 0.0
 			continue
@@ -271,6 +282,7 @@ func _update_work(delta: float) -> void:
 			to_return.append(person)
 	for person: Person in to_return:
 		order_group_move([person] as Array[Person], person.factory.hex)
+	return produced
 
 
 func _update_power() -> void:

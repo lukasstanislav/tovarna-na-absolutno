@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="MarketRules" format=3]
+
+[ext_resource type="Script" path="res://sim/market_rules.gd" id="1_72hpi"]
+
+[resource]
+script = ExtResource("1_72hpi")
+base_price = 10.0
+glut_scale = 30.0
+absorption_rate = 0.1

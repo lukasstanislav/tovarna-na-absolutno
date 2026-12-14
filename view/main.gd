@@ -8,6 +8,7 @@ extends Node2D
 ##   B            build or remove a large Karburátor on the hovered hex
 ##   K            start or stop the Karburátor on the hovered hex
 ##   F            build or remove a factory on the hovered hex
+##   Q / E        close or open one worker slot of the hovered factory
 ##   P            spawn a person on the hovered hex
 ##   T            debug: show hidden traits
 ##   H            toggle the heatmap
@@ -29,6 +30,7 @@ const KARBURATOR_LARGE: KarburatorType = preload("res://data/karburator_large.tr
 const FAITH_RULES: FaithRules = preload("res://data/faith_rules.tres")
 const PERSON_RULES: PersonRules = preload("res://data/person_rules.tres")
 const FACTORY: FactoryType = preload("res://data/factory.tres")
+const MARKET_RULES: MarketRules = preload("res://data/market_rules.tres")
 
 var _world: World
 var _tick_accumulator: float = 0.0
@@ -45,7 +47,7 @@ var _paused: bool = false
 
 
 func _ready() -> void:
-	_world = World.new(HexMap.new(MAP_WIDTH, MAP_HEIGHT), FAITH_RULES, RANDOM_SEED, PERSON_RULES)
+	_world = World.new(HexMap.new(MAP_WIDTH, MAP_HEIGHT), FAITH_RULES, RANDOM_SEED, PERSON_RULES, MARKET_RULES)
 	_map_view.setup(_world.map)
 	_field_overlay.setup(_world)
 	_building_view.setup(_world)
@@ -100,6 +102,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			_world.build_factory(FACTORY, _hovered_hex())
 		else:
 			_world.remove_factory(factory)
+	elif event.is_action_pressed("throttle_down") or event.is_action_pressed("throttle_up"):
+		var factory: Factory = _world.factory_at(_hovered_hex())
+		if factory != null:
+			var step: int = 1 if event.is_action_pressed("throttle_up") else -1
+			_world.set_factory_open_slots(factory, factory.open_slots + step)
 	elif event.is_action_pressed("toggle_karburator"):
 		var karburator: Karburator = _world.karburator_at(_hovered_hex())
 		if karburator != null:

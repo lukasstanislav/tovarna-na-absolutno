@@ -150,7 +150,7 @@ func test_working_produces_goods() -> void:
 	var group: Array[Person] = _people_at(_next_to(factory), 2)
 	_world.assign_workers(group, factory)
 	_ticks(World.TICKS_PER_SECOND)
-	assert_almost_eq(_world.goods, 1.0, 0.0001)
+	assert_almost_eq(_world.market.total_sold, 1.0, 0.0001)
 
 
 func test_unpowered_workers_are_idle_and_gain_faith_faster() -> void:
