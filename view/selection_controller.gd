@@ -2,8 +2,9 @@ class_name SelectionController
 extends Node2D
 ## Selects people with a click or a drag box (Shift adds) and orders the
 ## selection to walk to the right-clicked hex, or assigns it to the
-## right-clicked factory. U unassigns. Selection is view state, the sim
-## only sees commands.
+## right-clicked factory. U unassigns, G toggles gendarme for everyone
+## selected who qualifies, O toggles foreman for a single selected person.
+## Selection is view state, the sim only sees commands.
 
 const PICK_RADIUS: float = 6.0
 ## Mouse travel in pixels before a press becomes a drag box.
@@ -30,6 +31,18 @@ func setup(world: World, people_view: PeopleView) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("unassign"):
 		_world.unassign(selected)
+		get_viewport().set_input_as_handled()
+		return
+	if event.is_action_pressed("toggle_gendarme"):
+		for person: Person in selected:
+			var to: Person.Role = Person.Role.WORKER if person.role == Person.Role.GENDARME else Person.Role.GENDARME
+			_world.set_role(person, to)
+		get_viewport().set_input_as_handled()
+		return
+	if event.is_action_pressed("toggle_foreman") and selected.size() == 1:
+		var person: Person = selected[0]
+		var to: Person.Role = Person.Role.WORKER if person.role == Person.Role.FOREMAN else Person.Role.FOREMAN
+		_world.set_role(person, to)
 		get_viewport().set_input_as_handled()
 		return
 	var button: InputEventMouseButton = event as InputEventMouseButton

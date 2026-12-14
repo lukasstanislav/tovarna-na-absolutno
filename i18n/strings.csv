@@ -60,3 +60,12 @@ INFLUENCE_CULT,Cult nearby: %+.2f/s,Sekta v okolí: %+.2f/s
 HUD_CULTS,"Cults: %d, converted: %d","Sekty: %d, obrácení: %d"
 GAME_OVER_TITLE,MEAS has fallen,MEAS padl
 GAME_OVER_TEXT,Nobody works for MEAS any more. Day %d.,Pro MEAS už nikdo nepracuje. Den %d.
+LEGEND_GENDARME,G: make gendarme (known disbelievers) or worker,G: udělat četníkem (známí nevěřící) nebo dělníkem
+LEGEND_FOREMAN,O: make foreman of their factory or worker,O: udělat předákem jeho továrny nebo dělníkem
+PANEL_ROLE,Role: %s,Role: %s
+PANEL_WAGE,Wage: %.2f/s,Mzda: %.2f/s
+ROLE_WORKER,worker,dělník
+ROLE_FOREMAN,foreman,předák
+ROLE_GENDARME,gendarme,četník
+INFLUENCE_GENDARMES,Gendarmes nearby: %+.2f/s,Četníci v okolí: %+.2f/s
+INFLUENCE_FOREMAN,Foreman: %+.2f/s,Předák: %+.2f/s

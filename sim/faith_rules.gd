@@ -30,6 +30,16 @@ extends Resource
 @export var disbeliever_rate: float = 0.0
 @export var disbeliever_range: int = 0
 
+@export_group("Gendarme")
+## Loss per second for MEAS people near a gendarme.
+@export var gendarme_rate: float = 0.0
+@export var gendarme_range: int = 0
+
+@export_group("Foreman")
+## Pull on the foreman's team when his Faith is 0 or 100, like a leader
+## but for the whole team regardless of distance.
+@export var foreman_max_rate: float = 0.0
+
 @export_group("Reveal")
 ## Chance per second that a hidden trait becomes visible.
 @export var trait_reveal_per_second: float = 0.0

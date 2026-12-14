@@ -172,7 +172,55 @@ func payroll_count() -> int:
 
 
 func wages_per_second() -> float:
-	return payroll_count() * economy_rules.wage_per_second
+	var total: float = 0.0
+	for person: Person in people:
+		if not person.is_converted():
+			total += wage_of(person)
+	return total
+
+
+func wage_of(person: Person) -> float:
+	var base: float = economy_rules.wage_per_second
+	match person.role:
+		Person.Role.GENDARME:
+			return base * economy_rules.gendarme_wage_multiplier
+		Person.Role.FOREMAN:
+			var team: int = 0
+			if person.factory != null:
+				team = factory_workers(person.factory).size() - 1
+			return base * (economy_rules.foreman_wage_multiplier + team * economy_rules.foreman_bonus_per_worker)
+	return base
+
+
+func foreman_of(factory: Factory) -> Person:
+	for person: Person in people:
+		if person.factory == factory and person.role == Person.Role.FOREMAN:
+			return person
+	return null
+
+
+## Changes a person's role. Returns false when not allowed:
+## converted people take no roles, gendarmes must be revealed
+## disbelievers, foremen must be assigned to a factory. A new foreman
+## replaces the old one at that factory. Gendarmes leave their factory.
+func set_role(person: Person, role: Person.Role) -> bool:
+	if person.is_converted():
+		return false
+	match role:
+		Person.Role.GENDARME:
+			if not (person.is_disbeliever and person.disbeliever_revealed):
+				return false
+			person.factory = null
+			person.away_time = 0.0
+		Person.Role.FOREMAN:
+			if person.factory == null:
+				return false
+			var current: Person = foreman_of(person.factory)
+			if current != null and current != person:
+				current.role = Person.Role.WORKER
+	person.role = role
+	people_changed.emit()
+	return true
 
 
 func factory_workers(factory: Factory) -> Array[Person]:
@@ -388,8 +436,7 @@ func remove_factory(factory: Factory) -> void:
 	if not factories.has(factory):
 		return
 	for person: Person in factory_workers(factory):
-		person.factory = null
-		person.away_time = 0.0
+		_leave_factory(person)
 	factories.erase(factory)
 	factories_changed.emit()
 	people_changed.emit()
@@ -402,13 +449,14 @@ func assign_workers(group: Array[Person], factory: Factory) -> int:
 	var free_slots: int = factory.type.worker_slots - factory_workers(factory).size()
 	var assigned: Array[Person] = []
 	for person: Person in group:
-		if person.is_converted():
+		if person.is_converted() or person.role == Person.Role.GENDARME:
 			continue
 		if person.factory == factory:
 			assigned.append(person)
 			continue
 		if free_slots <= 0:
 			continue
+		_leave_factory(person)
 		person.factory = factory
 		person.away_time = 0.0
 		free_slots -= 1
@@ -426,9 +474,16 @@ func set_factory_open_slots(factory: Factory, open_slots: int) -> void:
 
 func unassign(group: Array[Person]) -> void:
 	for person: Person in group:
-		person.factory = null
-		person.away_time = 0.0
+		_leave_factory(person)
 	people_changed.emit()
+
+
+## Clears the assignment. A foreman leaving his factory is a worker again.
+func _leave_factory(person: Person) -> void:
+	person.factory = null
+	person.away_time = 0.0
+	if person.role == Person.Role.FOREMAN:
+		person.role = Person.Role.WORKER
 
 
 ## Who works or rests this tick, and workers walking back after standing
@@ -480,7 +535,8 @@ func _handle_conversions() -> void:
 	for person: Person in people:
 		if not person.is_converted() or person.cult != null:
 			continue
-		person.factory = null
+		_leave_factory(person)
+		person.role = Person.Role.WORKER
 		person.home = null
 		person.working = false
 		person.resting = false

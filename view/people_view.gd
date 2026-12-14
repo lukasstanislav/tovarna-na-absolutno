@@ -1,7 +1,8 @@
 class_name PeopleView
 extends Node2D
 ## Placeholder people, drawn compact so 7 fit on one hex:
-##   body    dot colored by stage (calm, touched, converted)
+##   body    colored by stage (calm, touched, converted); shape by role:
+##           dot = worker, triangle = foreman, square = gendarme
 ##   ring    Faith 0-100 as an arc clockwise from the top
 ##   outline trait: gold = leader, blue = disbeliever, half and half = both
 ##   center  dark dot while working
@@ -107,10 +108,24 @@ func _draw_person(person: Person, at: Vector2) -> void:
 	if person.faith > 0.0:
 		var sweep: float = TAU * person.faith / Person.MAX_FAITH
 		draw_arc(at, RING_RADIUS, -PI * 0.5, -PI * 0.5 + sweep, RING_POINTS, color, RING_WIDTH)
-	draw_circle(at, BODY_RADIUS, color)
+	_draw_body(person.role, at, color)
 	_draw_traits(person, at)
 	if person.working:
 		draw_circle(at, WORK_MARK_RADIUS, WORK_MARK_COLOR)
+
+
+func _draw_body(role: Person.Role, at: Vector2, color: Color) -> void:
+	match role:
+		Person.Role.GENDARME:
+			var half: float = BODY_RADIUS * 0.95
+			draw_rect(Rect2(at - Vector2(half, half), Vector2(half, half) * 2.0), color)
+		Person.Role.FOREMAN:
+			var r: float = BODY_RADIUS * 1.25
+			draw_colored_polygon(PackedVector2Array([
+				at + Vector2(0, -r), at + Vector2(r, r * 0.75), at + Vector2(-r, r * 0.75),
+			]), color)
+		_:
+			draw_circle(at, BODY_RADIUS, color)
 
 
 func _draw_traits(person: Person, at: Vector2) -> void:

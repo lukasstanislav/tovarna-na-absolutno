@@ -4,6 +4,10 @@ extends RefCounted
 ## Converted is final: at 100 Faith stops changing.
 
 enum Stage { CALM, TOUCHED, CONVERTED }
+## Worker: default. Foreman: leads the team at their factory and still
+## works. Gendarme: revealed disbelievers only, does not work, calms Faith
+## around them.
+enum Role { WORKER, FOREMAN, GENDARME }
 
 const MAX_FAITH: float = 100.0
 const TOUCHED_FAITH: float = 50.0
@@ -11,6 +15,7 @@ const TOUCHED_FAITH: float = 50.0
 var id: int
 var hex: Vector2i
 var faith: float = 0.0
+var role: Role = Role.WORKER
 ## Working people gain Faith at the base rate, idle people faster.
 ## Derived every tick from the assignment, see World._update_work.
 var working: bool = false

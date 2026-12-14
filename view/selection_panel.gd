@@ -17,6 +17,13 @@ const STATE_KEY: String = "PANEL_STATE"
 const WORKPLACE_KEY: String = "PANEL_WORKPLACE"
 const HOME_KEY: String = "PANEL_HOME"
 const TRAITS_KEY: String = "PANEL_TRAITS"
+const ROLE_KEY: String = "PANEL_ROLE"
+const WAGE_KEY: String = "PANEL_WAGE"
+const ROLE_KEYS: Dictionary[Person.Role, String] = {
+	Person.Role.WORKER: "ROLE_WORKER",
+	Person.Role.FOREMAN: "ROLE_FOREMAN",
+	Person.Role.GENDARME: "ROLE_GENDARME",
+}
 const STAGE_KEYS: Dictionary[Person.Stage, String] = {
 	Person.Stage.CALM: "STAGE_CALM",
 	Person.Stage.TOUCHED: "STAGE_TOUCHED",
@@ -40,6 +47,8 @@ const IDLE_INFLUENCE_KEY: String = "INFLUENCE_IDLE"
 const OUTSIDE_KEY: String = "INFLUENCE_OUTSIDE"
 const RESTING_INFLUENCE_KEY: String = "INFLUENCE_RESTING"
 const CULT_INFLUENCE_KEY: String = "INFLUENCE_CULT"
+const GENDARMES_INFLUENCE_KEY: String = "INFLUENCE_GENDARMES"
+const FOREMAN_INFLUENCE_KEY: String = "INFLUENCE_FOREMAN"
 const LEADERS_KEY: String = "INFLUENCE_LEADERS"
 const DISBELIEVERS_KEY: String = "INFLUENCE_DISBELIEVERS"
 const OWN_DISBELIEF_KEY: String = "INFLUENCE_OWN_DISBELIEF"
@@ -47,7 +56,8 @@ const UNKNOWN_KEY: String = "INFLUENCE_UNKNOWN"
 ## Every key this panel uses, for the translation test.
 const KEYS: Array[String] = [
 	TITLE_KEY, COUNT_KEY, FAITH_KEY, STAGE_KEY, STATE_KEY, WORKPLACE_KEY,
-	HOME_KEY, TRAITS_KEY, "STAGE_CALM", "STAGE_TOUCHED", "STAGE_CONVERTED",
+	HOME_KEY, TRAITS_KEY, ROLE_KEY, WAGE_KEY, "ROLE_WORKER", "ROLE_FOREMAN", "ROLE_GENDARME",
+	GENDARMES_INFLUENCE_KEY, FOREMAN_INFLUENCE_KEY, "STAGE_CALM", "STAGE_TOUCHED", "STAGE_CONVERTED",
 	WORKING_KEY, IDLE_KEY, WALKING_KEY, RESTING_KEY, FACTORY_KEY, NO_WORKPLACE_KEY,
 	HOUSE_KEY, HOMELESS_KEY, LEADER_KEY, DISBELIEVER_KEY, NO_TRAITS_KEY, HIDDEN_KEY,
 	TOTAL_KEY, FIELD_KEY, IDLE_INFLUENCE_KEY, OUTSIDE_KEY, RESTING_INFLUENCE_KEY, CULT_INFLUENCE_KEY, LEADERS_KEY,
@@ -123,6 +133,9 @@ func _show_person(person: Person) -> void:
 	var line: int = 0
 	line = _set_line(line, tr(FAITH_KEY) % int(person.faith))
 	line = _set_line(line, tr(STAGE_KEY) % tr(STAGE_KEYS[person.stage()]))
+	line = _set_line(line, tr(ROLE_KEY) % tr(ROLE_KEYS[person.role]))
+	if _world != null:
+		line = _set_line(line, tr(WAGE_KEY) % _world.wage_of(person))
 	line = _set_line(line, tr(STATE_KEY) % tr(_state_key(person)))
 	line = _set_line(line, tr(WORKPLACE_KEY) % (tr(FACTORY_KEY) % person.factory.id if person.factory != null else tr(NO_WORKPLACE_KEY)))
 	line = _set_line(line, tr(HOME_KEY) % (tr(HOUSE_KEY) % person.home.id if person.home != null else tr(HOMELESS_KEY)))
@@ -157,6 +170,8 @@ func _add_influences(line: int, person: Person) -> int:
 		[OUTSIDE_KEY, parts.outside_field],
 		[RESTING_INFLUENCE_KEY, parts.resting],
 		[CULT_INFLUENCE_KEY, parts.cult],
+		[GENDARMES_INFLUENCE_KEY, parts.gendarmes],
+		[FOREMAN_INFLUENCE_KEY, parts.foreman],
 		[LEADERS_KEY, leaders],
 		[DISBELIEVERS_KEY, disbelievers],
 		[OWN_DISBELIEF_KEY, own_disbelief],

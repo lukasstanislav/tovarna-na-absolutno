@@ -5,6 +5,8 @@ extends Node2D
 ##   left click   select a person, drag for a box, Shift adds
 ##   right click  send the selection to a hex
 ##   right click on a factory  assign the selection to it, U unassigns
+##   G            selected known disbelievers become gendarmes, or back
+##   O            the one selected person becomes foreman, or back
 ##   B            build or remove a large Karburátor on the hovered hex
 ##   K            start or stop the Karburátor on the hovered hex
 ##   F            build or remove a factory on the hovered hex
@@ -157,4 +159,7 @@ func _start_factory() -> void:
 	var by_distance: Array[Person] = _world.people.duplicate()
 	by_distance.sort_custom(func(a: Person, b: Person) -> bool:
 		return Hex.distance(a.hex, factory.hex) < Hex.distance(b.hex, factory.hex))
-	_world.assign_workers(by_distance.slice(0, FACTORY.worker_slots), factory)
+	var crew: Array[Person] = by_distance.slice(0, FACTORY.worker_slots)
+	_world.assign_workers(crew, factory)
+	# Design: about 10 % of the starting workforce are foremen.
+	_world.set_role(crew[0], Person.Role.FOREMAN)
