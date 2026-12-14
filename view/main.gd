@@ -6,6 +6,7 @@ extends Node2D
 ##   right click  start or stop a Karburátor
 ##   P            spawn a person on the hovered hex
 ##   J            toggle working for everyone on the hovered hex
+##   T            debug: show hidden traits
 ##   H            toggle the heatmap
 ##   Space        pause, 1/2/3 game speed 1x/5x/20x
 
@@ -35,7 +36,7 @@ var _paused: bool = false
 
 
 func _ready() -> void:
-	_world = World.new(HexMap.new(MAP_WIDTH, MAP_HEIGHT), FAITH_RULES)
+	_world = World.new(HexMap.new(MAP_WIDTH, MAP_HEIGHT), FAITH_RULES, RANDOM_SEED)
 	_map_view.setup(_world.map)
 	_field_overlay.setup(_world)
 	_building_view.setup(_world)
@@ -72,6 +73,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		_speed = SPEEDS[2]
 	elif event.is_action_pressed("spawn_person"):
 		_world.spawn_person(_hovered_hex())
+	elif event.is_action_pressed("toggle_hidden_traits"):
+		_people_view.set_show_hidden_traits(not _people_view.show_hidden_traits)
 	elif event.is_action_pressed("toggle_working"):
 		_toggle_working_on_hex(_hovered_hex())
 	else:

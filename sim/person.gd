@@ -15,6 +15,12 @@ var faith: float = 0.0
 ## Set by jobs (factories later); a prototype key toggles it for now.
 var working: bool = false
 
+## Traits act from the start but are hidden from the player until revealed.
+var is_leader: bool = false
+var is_disbeliever: bool = false
+var leader_revealed: bool = false
+var disbeliever_revealed: bool = false
+
 
 func _init(p_id: int, p_hex: Vector2i, p_faith: float = 0.0) -> void:
 	id = p_id

@@ -17,17 +17,21 @@ var karburators: Array[Karburator] = []
 var field: AbsoluteField = AbsoluteField.new()
 var people: Array[Person] = []
 var tick_count: int = 0
+## All randomness in the sim goes through this, so a seed replays a match.
+var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _next_person_id: int = 1
 
 
-func _init(p_map: HexMap, p_rules: FaithRules = null) -> void:
+func _init(p_map: HexMap, p_rules: FaithRules = null, p_seed: int = 0) -> void:
 	map = p_map
 	rules = p_rules if p_rules != null else FaithRules.new()
+	rng.seed = p_seed
 
 
 ## Advances the simulation by exactly one tick.
 func tick() -> void:
 	FaithSystem.step(people, field, rules, TICK_SECONDS)
+	_reveal_traits()
 	tick_count += 1
 	ticked.emit()
 
@@ -52,12 +56,14 @@ func build_karburator(type: KarburatorType, hex: Vector2i) -> Karburator:
 
 
 ## Returns the new person, or null if the hex is outside the map.
-## Several people may share a hex.
+## Several people may share a hex. Traits are rolled from the rules.
 func spawn_person(hex: Vector2i, faith: float = 0.0) -> Person:
 	if not map.has_hex(hex):
 		return null
 	var person: Person = Person.new(_next_person_id, hex, faith)
 	_next_person_id += 1
+	person.is_leader = rng.randf() < rules.leader_chance
+	person.is_disbeliever = rng.randf() < rules.disbeliever_chance
 	people.append(person)
 	people_changed.emit()
 	return person
@@ -86,6 +92,17 @@ func set_karburator_output(karburator: Karburator, output: float) -> void:
 	if not is_equal_approx(karburator.output, output):
 		karburator.output = output
 		_on_karburators_changed()
+
+
+func _reveal_traits() -> void:
+	var chance: float = rules.trait_reveal_per_second * TICK_SECONDS
+	if chance <= 0.0:
+		return
+	for person: Person in people:
+		if person.is_leader and not person.leader_revealed and rng.randf() < chance:
+			person.leader_revealed = true
+		if person.is_disbeliever and not person.disbeliever_revealed and rng.randf() < chance:
+			person.disbeliever_revealed = true
 
 
 func _on_karburators_changed() -> void:
