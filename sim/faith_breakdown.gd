@@ -11,6 +11,8 @@ var field: float = 0.0
 var idle: float = 0.0
 ## Loss for standing outside every field.
 var outside_field: float = 0.0
+## Faster loss for resting at home at night outside every field.
+var resting: float = 0.0
 ## Net pull of nearby leaders, revealed or not.
 var leaders_known: float = 0.0
 var leaders_hidden: float = 0.0
@@ -24,5 +26,5 @@ var own_disbelief_hidden: bool = false
 
 
 func total() -> float:
-	return field + idle + outside_field + leaders_known + leaders_hidden \
+	return field + idle + outside_field + resting + leaders_known + leaders_hidden \
 		+ disbelievers_known + disbelievers_hidden + own_disbelief

@@ -9,6 +9,9 @@ extends Resource
 @export var decay_outside_field: float = 0.0
 ## Multiplier on field gain for people who are not working.
 @export var idle_multiplier: float = 1.0
+## Loss per second while resting at home at night outside every field.
+## Replaces decay_outside_field for that time.
+@export var decay_resting_at_home: float = 0.0
 
 @export_group("Leader")
 ## Share of new people who are leaders, 0..1.

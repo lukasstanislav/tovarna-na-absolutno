@@ -34,6 +34,7 @@ const FACTORY: FactoryType = preload("res://data/factory.tres")
 const MARKET_RULES: MarketRules = preload("res://data/market_rules.tres")
 const ECONOMY_RULES: EconomyRules = preload("res://data/economy_rules.tres")
 const HOUSE: HouseType = preload("res://data/house.tres")
+const DAY_RULES: DayRules = preload("res://data/day_rules.tres")
 
 var _world: World
 var _tick_accumulator: float = 0.0
@@ -47,11 +48,12 @@ var _paused: bool = false
 @onready var _selection: SelectionController = $SelectionController
 @onready var _hud: Hud = $Hud
 @onready var _selection_panel: SelectionPanel = $SelectionPanel
+@onready var _day_night_tint: DayNightTint = $DayNightTint
 @onready var _camera: CameraController = $Camera
 
 
 func _ready() -> void:
-	var rules: GameRules = GameRules.create(FAITH_RULES, PERSON_RULES, MARKET_RULES, ECONOMY_RULES)
+	var rules: GameRules = GameRules.create(FAITH_RULES, PERSON_RULES, MARKET_RULES, ECONOMY_RULES, DAY_RULES)
 	_world = World.new(HexMap.new(MAP_WIDTH, MAP_HEIGHT), rules, RANDOM_SEED)
 	_map_view.setup(_world.map)
 	_field_overlay.setup(_world)
@@ -60,6 +62,7 @@ func _ready() -> void:
 	_selection.setup(_world, _people_view)
 	_hud.setup(_world)
 	_selection_panel.setup(_world, _selection, _people_view)
+	_day_night_tint.setup(_world)
 	_camera.bounds = HexLayout.bounds_of(_world.map.hexes())
 	_camera.position = _camera.bounds.get_center()
 	_world.build_karburator(KARBURATOR_LARGE, _world.map.center(), true)

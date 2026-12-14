@@ -7,12 +7,15 @@ const PRICE_KEY: String = "HUD_PRICE"
 const SALES_KEY: String = "HUD_SALES"
 const PEOPLE_KEY: String = "HUD_PEOPLE"
 const WAGES_KEY: String = "HUD_WAGES"
-const KEYS: Array[String] = [MONEY_KEY, PRICE_KEY, SALES_KEY, PEOPLE_KEY, WAGES_KEY]
+const DAY_KEY: String = "HUD_DAY"
+const NIGHT_KEY: String = "HUD_NIGHT"
+const KEYS: Array[String] = [MONEY_KEY, PRICE_KEY, SALES_KEY, PEOPLE_KEY, WAGES_KEY, DAY_KEY, NIGHT_KEY]
 const MARGIN: int = 4
 const FONT_SIZE: int = 8
 const BACKGROUND: Color = Color(0.0, 0.0, 0.0, 0.55)
 
 var _world: World
+var _time: Label
 var _money: Label
 var _price: Label
 var _sales: Label
@@ -35,6 +38,7 @@ func _ready() -> void:
 	lines.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	lines.add_theme_constant_override("separation", 0)
 	panel.add_child(lines)
+	_time = _make_label(lines)
 	_money = _make_label(lines)
 	_price = _make_label(lines)
 	_sales = _make_label(lines)
@@ -48,6 +52,9 @@ func _process(_delta: float) -> void:
 	if _world == null:
 		return
 	var market: Market = _world.market
+	var left: int = ceili(_world.seconds_to_switch())
+	var time_key: String = NIGHT_KEY if _world.is_night() else DAY_KEY
+	_time.text = tr(time_key) % [_world.day_number(), left / 60, left % 60]
 	_money.text = tr(MONEY_KEY) % int(_world.money)
 	_price.text = tr(PRICE_KEY) % market.price()
 	_sales.text = tr(SALES_KEY) % [market.sales_rate, market.sales_rate * market.price()]

@@ -14,6 +14,8 @@ var faith: float = 0.0
 ## Working people gain Faith at the base rate, idle people faster.
 ## Derived every tick from the assignment, see World._update_work.
 var working: bool = false
+## At home at night. Resting people are not idle. Set each tick.
+var resting: bool = false
 ## Assigned workplace, or null. Kept while the person is sent elsewhere.
 var factory: Factory = null
 ## Where this person sleeps, or null when homeless.
@@ -45,6 +47,11 @@ func stage() -> Stage:
 	if faith >= TOUCHED_FAITH:
 		return Stage.TOUCHED
 	return Stage.CALM
+
+
+## Standing next to their house (nobody stands on a building hex).
+func is_at_home() -> bool:
+	return home != null and not is_moving() and Hex.distance(hex, home.hex) <= 1
 
 
 func is_moving() -> bool:

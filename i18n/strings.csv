@@ -52,3 +52,7 @@ INFLUENCE_LEADERS,Leaders nearby: %+.2f/s,Vůdci v okolí: %+.2f/s
 INFLUENCE_DISBELIEVERS,Disbelievers nearby: %+.2f/s,Nevěřící v okolí: %+.2f/s
 INFLUENCE_OWN_DISBELIEF,Own disbelief: %+.2f/s,Vlastní nevíra: %+.2f/s
 INFLUENCE_UNKNOWN,Unknown: %+.2f/s,Neznámé: %+.2f/s
+STATE_RESTING,resting at home,odpočívá doma
+INFLUENCE_RESTING,Resting at home: %+.2f/s,Odpočinek doma: %+.2f/s
+HUD_DAY,"Day %d, night in %d:%02d","Den %d, noc za %d:%02d"
+HUD_NIGHT,"Day %d, night, morning in %d:%02d","Den %d, noc, ráno za %d:%02d"

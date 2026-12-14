@@ -1,0 +1,7 @@
+[gd_resource type="Resource" script_class="DayRules" format=3]
+
+[ext_resource type="Script" path="res://sim/day_rules.gd" id="1_271rw"]
+
+[resource]
+script = ExtResource("1_271rw")
+night_seconds = 120.0

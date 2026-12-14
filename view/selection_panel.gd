@@ -25,6 +25,7 @@ const STAGE_KEYS: Dictionary[Person.Stage, String] = {
 const WORKING_KEY: String = "STATE_WORKING"
 const IDLE_KEY: String = "STATE_IDLE"
 const WALKING_KEY: String = "STATE_WALKING"
+const RESTING_KEY: String = "STATE_RESTING"
 const FACTORY_KEY: String = "WORKPLACE_FACTORY"
 const NO_WORKPLACE_KEY: String = "WORKPLACE_NONE"
 const HOUSE_KEY: String = "HOME_HOUSE"
@@ -37,6 +38,7 @@ const TOTAL_KEY: String = "INFLUENCE_TOTAL"
 const FIELD_KEY: String = "INFLUENCE_FIELD"
 const IDLE_INFLUENCE_KEY: String = "INFLUENCE_IDLE"
 const OUTSIDE_KEY: String = "INFLUENCE_OUTSIDE"
+const RESTING_INFLUENCE_KEY: String = "INFLUENCE_RESTING"
 const LEADERS_KEY: String = "INFLUENCE_LEADERS"
 const DISBELIEVERS_KEY: String = "INFLUENCE_DISBELIEVERS"
 const OWN_DISBELIEF_KEY: String = "INFLUENCE_OWN_DISBELIEF"
@@ -45,9 +47,9 @@ const UNKNOWN_KEY: String = "INFLUENCE_UNKNOWN"
 const KEYS: Array[String] = [
 	TITLE_KEY, COUNT_KEY, FAITH_KEY, STAGE_KEY, STATE_KEY, WORKPLACE_KEY,
 	HOME_KEY, TRAITS_KEY, "STAGE_CALM", "STAGE_TOUCHED", "STAGE_CONVERTED",
-	WORKING_KEY, IDLE_KEY, WALKING_KEY, FACTORY_KEY, NO_WORKPLACE_KEY,
+	WORKING_KEY, IDLE_KEY, WALKING_KEY, RESTING_KEY, FACTORY_KEY, NO_WORKPLACE_KEY,
 	HOUSE_KEY, HOMELESS_KEY, LEADER_KEY, DISBELIEVER_KEY, NO_TRAITS_KEY, HIDDEN_KEY,
-	TOTAL_KEY, FIELD_KEY, IDLE_INFLUENCE_KEY, OUTSIDE_KEY, LEADERS_KEY,
+	TOTAL_KEY, FIELD_KEY, IDLE_INFLUENCE_KEY, OUTSIDE_KEY, RESTING_INFLUENCE_KEY, LEADERS_KEY,
 	DISBELIEVERS_KEY, OWN_DISBELIEF_KEY, UNKNOWN_KEY,
 ]
 ## Influences smaller than this (Faith per second) are not listed.
@@ -152,6 +154,7 @@ func _add_influences(line: int, person: Person) -> int:
 		[FIELD_KEY, parts.field],
 		[IDLE_INFLUENCE_KEY, parts.idle],
 		[OUTSIDE_KEY, parts.outside_field],
+		[RESTING_INFLUENCE_KEY, parts.resting],
 		[LEADERS_KEY, leaders],
 		[DISBELIEVERS_KEY, disbelievers],
 		[OWN_DISBELIEF_KEY, own_disbelief],
@@ -188,6 +191,8 @@ func _finish_lines(used: int) -> void:
 func _state_key(person: Person) -> String:
 	if person.is_moving():
 		return WALKING_KEY
+	if person.resting:
+		return RESTING_KEY
 	return WORKING_KEY if person.working else IDLE_KEY
 
 

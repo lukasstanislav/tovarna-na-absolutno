@@ -6,6 +6,7 @@
 script = ExtResource("1_jk8h0")
 decay_outside_field = 0.1
 idle_multiplier = 2.0
+decay_resting_at_home = 0.3
 leader_chance = 0.1
 leader_max_rate = 0.1
 leader_range = 3
@@ -13,4 +14,4 @@ disbeliever_chance = 0.15
 disbeliever_gain_multiplier = 0.3
 disbeliever_rate = 0.05
 disbeliever_range = 2
-trait_reveal_per_second = 0.016666666666666666
+trait_reveal_per_second = 0.01666666666666666

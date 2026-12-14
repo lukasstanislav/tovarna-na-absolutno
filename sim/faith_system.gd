@@ -42,8 +42,10 @@ static func breakdown(person: Person, field: AbsoluteField, rules: FaithRules,
 	var strength: float = field.strength_at(person.hex)
 	if strength > 0.0:
 		result.field = strength
-		if not person.working:
+		if not person.working and not person.resting:
 			result.idle = strength * (rules.idle_multiplier - 1.0)
+	elif person.resting:
+		result.resting = -rules.decay_resting_at_home
 	else:
 		result.outside_field = -rules.decay_outside_field
 

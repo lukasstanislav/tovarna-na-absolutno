@@ -24,6 +24,7 @@ var map: HexMap
 var rules: FaithRules
 var person_rules: PersonRules
 var economy_rules: EconomyRules
+var day_rules: DayRules
 var pathfinder: Pathfinder
 var money: float = 0.0
 var karburators: Array[Karburator] = []
@@ -39,6 +40,7 @@ var _next_person_id: int = 1
 var _next_factory_id: int = 1
 var _next_house_id: int = 1
 var _unpaid_time: float = 0.0
+var _was_night: bool = false
 
 
 func _init(p_map: HexMap, p_rules: GameRules = null, p_seed: int = 0) -> void:
@@ -47,6 +49,7 @@ func _init(p_map: HexMap, p_rules: GameRules = null, p_seed: int = 0) -> void:
 	rules = game_rules.faith
 	person_rules = game_rules.person
 	economy_rules = game_rules.economy
+	day_rules = game_rules.day
 	market = Market.new(game_rules.market)
 	money = economy_rules.start_money
 	pathfinder = Pathfinder.new(map)
@@ -55,13 +58,46 @@ func _init(p_map: HexMap, p_rules: GameRules = null, p_seed: int = 0) -> void:
 
 ## Advances the simulation by exactly one tick.
 func tick() -> void:
+	var night: bool = is_night()
+	if night and not _was_night:
+		_send_everyone_home()
+	_was_night = night
 	MovementSystem.step(people, person_rules, TICK_SECONDS)
-	money += market.step(_update_work(TICK_SECONDS), TICK_SECONDS)
+	money += market.step(_update_work(TICK_SECONDS, night), TICK_SECONDS)
 	_pay_wages(TICK_SECONDS)
 	FaithSystem.step(people, field, rules, TICK_SECONDS)
 	_reveal_traits()
 	tick_count += 1
 	ticked.emit()
+
+
+# --- Time ---
+
+func time_seconds() -> float:
+	return tick_count * TICK_SECONDS
+
+
+## 1 on the first day.
+func day_number() -> int:
+	return int(time_seconds() / day_rules.day_length_seconds) + 1
+
+
+func is_night() -> bool:
+	if day_rules.night_seconds <= 0.0:
+		return false
+	return _time_of_day() >= day_rules.day_length_seconds - day_rules.night_seconds
+
+
+## Seconds until night falls, or until morning while it is night.
+func seconds_to_switch() -> float:
+	var night_start: float = day_rules.day_length_seconds - day_rules.night_seconds
+	if is_night():
+		return day_rules.day_length_seconds - _time_of_day()
+	return night_start - _time_of_day()
+
+
+func _time_of_day() -> float:
+	return fmod(time_seconds(), day_rules.day_length_seconds)
 
 
 func factory_at(hex: Vector2i) -> Factory:
@@ -359,11 +395,12 @@ func unassign(group: Array[Person]) -> void:
 	people_changed.emit()
 
 
-## Who works this tick and workers walking back after standing elsewhere
-## too long. Working means standing next to the assigned factory while it
-## has power and an open slot; slots go to workers in list order.
+## Who works or rests this tick, and workers walking back after standing
+## elsewhere too long. Working means standing next to the assigned factory
+## while it has power and an open slot; slots go to workers in list order.
+## At night nobody works and nobody walks back; people at home rest.
 ## Returns the goods produced.
-func _update_work(delta: float) -> float:
+func _update_work(delta: float, night: bool) -> float:
 	var produced: float = 0.0
 	var to_return: Array[Person] = []
 	var slots_used: Dictionary[Factory, int] = {}
@@ -371,7 +408,13 @@ func _update_work(delta: float) -> float:
 		var factory: Factory = person.factory
 		if person.is_converted():
 			person.working = false
+			person.resting = false
 			person.factory = null
+			continue
+		person.resting = night and person.is_at_home()
+		if night:
+			person.working = false
+			person.away_time = 0.0
 			continue
 		if factory == null:
 			person.working = false
@@ -392,6 +435,17 @@ func _update_work(delta: float) -> float:
 	for person: Person in to_return:
 		order_group_move([person] as Array[Person], person.factory.hex)
 	return produced
+
+
+## Nightfall: everyone with a home walks to it. People without a home
+## stay where they are.
+func _send_everyone_home() -> void:
+	for house: House in houses:
+		var group: Array[Person] = []
+		for person: Person in residents(house):
+			if not person.is_converted():
+				group.append(person)
+		order_group_move(group, house.hex)
 
 
 func _pay(cost: float, free: bool) -> bool:
