@@ -27,24 +27,24 @@ Hmota jde do Karburátoru a vychází jako energie plus Absolutno. Energie pohá
 
 ```mermaid
 flowchart LR
-    title["Každá cesta k vyšší výrobě zvyšuje i Víru"]
-    style title fill:none,stroke:none
+	title["Každá cesta k vyšší výrobě zvyšuje i Víru"]
+	style title fill:none,stroke:none
 
-    uhli[Uhlí] --> karb[Karburátor]
-    karb --> energie[Energie]
-    energie --> tovarny[Továrny]
-    tovarny -- "ceny klesají s růstem výroby" --> penize[Peníze]
+	uhli[Uhlí] --> karb[Karburátor]
+	karb --> energie[Energie]
+	energie --> tovarny[Továrny]
+	tovarny -- "ceny klesají s růstem výroby" --> penize[Peníze]
 
-    karb -- vyzařuje --> pole[Pole Absolutna]
-    tovarny -- "při škrcení" --> necinni[Nečinní dělníci]
+	karb -- vyzařuje --> pole[Pole Absolutna]
+	tovarny -- "při škrcení" --> necinni[Nečinní dělníci]
 
-    pole --> vira[Víra roste]
-    necinni --> vira
+	pole --> vira[Víra roste]
+	necinni --> vira
 
-    vira -- "při 100" --> obraceni[Obrácení]
-    obraceni --> sekty[Vznikají sekty]
+	vira -- "při 100" --> obraceni[Obrácení]
+	obraceni --> sekty[Vznikají sekty]
 
-    style vira fill:#e3eefc,stroke:#2f6fd6,stroke-width:2px
+	style vira fill:#e3eefc,stroke:#2f6fd6,stroke-width:2px
 ```
 
 Běžící reaktory i škrcení továren živí Víru. Bezpečná cesta k růstu neexistuje.
