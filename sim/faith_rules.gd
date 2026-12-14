@@ -5,3 +5,5 @@ extends Resource
 
 ## Loss per second for people standing outside every field.
 @export var decay_outside_field: float = 0.0
+## Multiplier on field gain for people who are not working.
+@export var idle_multiplier: float = 1.0

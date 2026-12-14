@@ -5,3 +5,4 @@
 [resource]
 script = ExtResource("1_jk8h0")
 decay_outside_field = 0.1
+idle_multiplier = 2.0

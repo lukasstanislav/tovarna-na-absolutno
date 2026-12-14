@@ -5,6 +5,7 @@ extends Node2D
 ##   left click   build or remove a large Karburátor
 ##   right click  start or stop a Karburátor
 ##   P            spawn a person on the hovered hex
+##   J            toggle working for everyone on the hovered hex
 ##   H            toggle the heatmap
 ##   Space        pause, 1/2/3 game speed 1x/5x/20x
 
@@ -13,6 +14,7 @@ const MAP_HEIGHT: int = 30
 const START_PEOPLE: int = 40
 const START_PEOPLE_RADIUS: int = 12
 const START_MAX_FAITH: float = 20.0
+const START_WORKING_CHANCE: float = 0.5
 const RANDOM_SEED: int = 1922
 const SPEEDS: Array[int] = [1, 5, 20]
 ## Upper bound so a long frame cannot snowball into ever more ticks.
@@ -70,6 +72,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		_speed = SPEEDS[2]
 	elif event.is_action_pressed("spawn_person"):
 		_world.spawn_person(_hovered_hex())
+	elif event.is_action_pressed("toggle_working"):
+		_toggle_working_on_hex(_hovered_hex())
 	else:
 		_handle_click(event as InputEventMouseButton)
 
@@ -88,6 +92,18 @@ func _handle_click(button: InputEventMouseButton) -> void:
 		_world.set_karburator_running(karburator, not karburator.running)
 
 
+## If anyone on the hex is idle, puts everyone to work; otherwise makes all idle.
+func _toggle_working_on_hex(hex: Vector2i) -> void:
+	var on_hex: Array[Person] = []
+	var any_idle: bool = false
+	for person: Person in _world.people:
+		if person.hex == hex:
+			on_hex.append(person)
+			any_idle = any_idle or not person.working
+	for person: Person in on_hex:
+		_world.set_person_working(person, any_idle)
+
+
 func _hovered_hex() -> Vector2i:
 	return HexLayout.pixel_to_hex(get_local_mouse_position())
 
@@ -99,4 +115,5 @@ func _spawn_start_people() -> void:
 	var candidates: Array[Vector2i] = Hex.in_range(_world.map.center(), START_PEOPLE_RADIUS)
 	for i: int in START_PEOPLE:
 		var hex: Vector2i = candidates[rng.randi_range(0, candidates.size() - 1)]
-		_world.spawn_person(hex, rng.randf_range(0.0, START_MAX_FAITH))
+		var person: Person = _world.spawn_person(hex, rng.randf_range(0.0, START_MAX_FAITH))
+		_world.set_person_working(person, rng.randf() < START_WORKING_CHANCE)

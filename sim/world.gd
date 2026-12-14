@@ -63,6 +63,12 @@ func spawn_person(hex: Vector2i, faith: float = 0.0) -> Person:
 	return person
 
 
+func set_person_working(person: Person, working: bool) -> void:
+	if person.working != working:
+		person.working = working
+		people_changed.emit()
+
+
 func remove_karburator(karburator: Karburator) -> void:
 	if karburators.has(karburator):
 		karburators.erase(karburator)

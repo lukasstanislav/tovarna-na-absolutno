@@ -11,6 +11,9 @@ const TOUCHED_FAITH: float = 50.0
 var id: int
 var hex: Vector2i
 var faith: float = 0.0
+## Working people gain Faith at the base rate, idle people faster.
+## Set by jobs (factories later); a prototype key toggles it for now.
+var working: bool = false
 
 
 func _init(p_id: int, p_hex: Vector2i, p_faith: float = 0.0) -> void:

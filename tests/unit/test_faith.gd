@@ -126,3 +126,39 @@ func test_spawn_gives_unique_ids() -> void:
 func test_rules_data_file_loads() -> void:
 	var rules: FaithRules = load("res://data/faith_rules.tres")
 	assert_almost_eq(rules.decay_outside_field, 0.1, 0.0001)
+
+
+# --- Idle vs working (milestone 4) ---
+
+func test_idle_gains_faster_than_working() -> void:
+	_rules.idle_multiplier = 2.0
+	var center: Vector2i = _world.map.center()
+	_world.build_karburator(_type, center)
+	var idle: Person = _world.spawn_person(center)
+	var worker: Person = _world.spawn_person(center)
+	_world.set_person_working(worker, true)
+	FaithSystem.step(_world.people, _world.field, _rules, 1.0)
+	assert_almost_eq(worker.faith, 0.2, 0.0001)
+	assert_almost_eq(idle.faith, 0.4, 0.0001)
+
+
+func test_idle_multiplier_does_not_change_decay() -> void:
+	_rules.idle_multiplier = 2.0
+	var idle: Person = _world.spawn_person(_far_hex(), 30.0)
+	FaithSystem.step(_world.people, _world.field, _rules, 10.0)
+	assert_almost_eq(idle.faith, 29.0, 0.0001)
+
+
+func test_set_working_emits_only_on_change() -> void:
+	var person: Person = _world.spawn_person(_world.map.center())
+	watch_signals(_world)
+	_world.set_person_working(person, false)
+	assert_signal_not_emitted(_world, "people_changed")
+	_world.set_person_working(person, true)
+	assert_true(person.working)
+	assert_signal_emit_count(_world, "people_changed", 1)
+
+
+func test_rules_data_has_idle_multiplier() -> void:
+	var rules: FaithRules = load("res://data/faith_rules.tres")
+	assert_almost_eq(rules.idle_multiplier, 2.0, 0.0001)

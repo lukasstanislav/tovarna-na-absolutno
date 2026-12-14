@@ -1,7 +1,7 @@
 class_name PeopleView
 extends Node2D
 ## Placeholder people: a dot colored by stage with a Faith bar above it.
-## Touched people glow. Several people on one hex are spread out.
+## Touched people glow, working people have a dark ring. Several people on one hex are spread out.
 
 const DOT_RADIUS: float = 3.0
 const GLOW_RADIUS: float = 6.0
@@ -14,6 +14,9 @@ const STAGE_COLORS: Dictionary[Person.Stage, Color] = {
 	Person.Stage.CONVERTED: Color("9b4dca"),
 }
 const GLOW_COLOR: Color = Color(1.0, 0.75, 0.3, 0.35)
+## Working people get a dark ring, idle people none.
+const WORK_RING_COLOR: Color = Color("1d1d24")
+const WORK_RING_RADIUS: float = 4.0
 ## Positions inside a hex for the 1st, 2nd, ... person standing on it.
 const SLOTS: Array[Vector2] = [
 	Vector2(0, 0), Vector2(-8, -4), Vector2(8, -4), Vector2(-8, 5),
@@ -46,6 +49,8 @@ func _draw_person(person: Person, at: Vector2) -> void:
 	var color: Color = STAGE_COLORS[stage]
 	if stage == Person.Stage.TOUCHED:
 		draw_circle(at, GLOW_RADIUS, GLOW_COLOR)
+	if person.working:
+		draw_circle(at, WORK_RING_RADIUS, WORK_RING_COLOR)
 	draw_circle(at, DOT_RADIUS, color)
 	var bar_origin: Vector2 = at + BAR_OFFSET
 	draw_rect(Rect2(bar_origin, BAR_SIZE), BAR_BACKGROUND)

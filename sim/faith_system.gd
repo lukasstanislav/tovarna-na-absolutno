@@ -8,5 +8,7 @@ static func step(people: Array[Person], field: AbsoluteField, rules: FaithRules,
 		if person.is_converted():
 			continue
 		var strength: float = field.strength_at(person.hex)
-		var rate: float = strength if strength > 0.0 else -rules.decay_outside_field
+		var rate: float = -rules.decay_outside_field
+		if strength > 0.0:
+			rate = strength if person.working else strength * rules.idle_multiplier
 		person.faith = clampf(person.faith + rate * delta, 0.0, Person.MAX_FAITH)
