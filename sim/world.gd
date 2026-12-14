@@ -5,14 +5,31 @@ extends RefCounted
 
 signal karburators_changed
 signal field_changed
+signal people_changed
+signal ticked
+
+const TICKS_PER_SECOND: int = 10
+const TICK_SECONDS: float = 1.0 / TICKS_PER_SECOND
 
 var map: HexMap
+var rules: FaithRules
 var karburators: Array[Karburator] = []
 var field: AbsoluteField = AbsoluteField.new()
+var people: Array[Person] = []
+var tick_count: int = 0
+var _next_person_id: int = 1
 
 
-func _init(p_map: HexMap) -> void:
+func _init(p_map: HexMap, p_rules: FaithRules = null) -> void:
 	map = p_map
+	rules = p_rules if p_rules != null else FaithRules.new()
+
+
+## Advances the simulation by exactly one tick.
+func tick() -> void:
+	FaithSystem.step(people, field, rules, TICK_SECONDS)
+	tick_count += 1
+	ticked.emit()
 
 
 func karburator_at(hex: Vector2i) -> Karburator:
@@ -32,6 +49,18 @@ func build_karburator(type: KarburatorType, hex: Vector2i) -> Karburator:
 	karburators.append(karburator)
 	_on_karburators_changed()
 	return karburator
+
+
+## Returns the new person, or null if the hex is outside the map.
+## Several people may share a hex.
+func spawn_person(hex: Vector2i, faith: float = 0.0) -> Person:
+	if not map.has_hex(hex):
+		return null
+	var person: Person = Person.new(_next_person_id, hex, faith)
+	_next_person_id += 1
+	people.append(person)
+	people_changed.emit()
+	return person
 
 
 func remove_karburator(karburator: Karburator) -> void:

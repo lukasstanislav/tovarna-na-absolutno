@@ -1,0 +1,53 @@
+class_name PeopleView
+extends Node2D
+## Placeholder people: a dot colored by stage with a Faith bar above it.
+## Touched people glow. Several people on one hex are spread out.
+
+const DOT_RADIUS: float = 3.0
+const GLOW_RADIUS: float = 6.0
+const BAR_SIZE: Vector2 = Vector2(10, 2)
+const BAR_OFFSET: Vector2 = Vector2(-5, -8)
+const BAR_BACKGROUND: Color = Color(0.0, 0.0, 0.0, 0.6)
+const STAGE_COLORS: Dictionary[Person.Stage, Color] = {
+	Person.Stage.CALM: Color("dfe6ee"),
+	Person.Stage.TOUCHED: Color("f2a03d"),
+	Person.Stage.CONVERTED: Color("9b4dca"),
+}
+const GLOW_COLOR: Color = Color(1.0, 0.75, 0.3, 0.35)
+## Positions inside a hex for the 1st, 2nd, ... person standing on it.
+const SLOTS: Array[Vector2] = [
+	Vector2(0, 0), Vector2(-8, -4), Vector2(8, -4), Vector2(-8, 5),
+	Vector2(8, 5), Vector2(0, -9), Vector2(0, 9),
+]
+
+var _world: World
+
+
+func setup(world: World) -> void:
+	_world = world
+	_world.people_changed.connect(queue_redraw)
+	_world.ticked.connect(queue_redraw)
+	queue_redraw()
+
+
+func _draw() -> void:
+	if _world == null:
+		return
+	var used_slots: Dictionary[Vector2i, int] = {}
+	for person: Person in _world.people:
+		var slot: int = used_slots.get(person.hex, 0)
+		used_slots[person.hex] = slot + 1
+		var position_px: Vector2 = HexLayout.hex_to_pixel(person.hex) + SLOTS[slot % SLOTS.size()]
+		_draw_person(person, position_px)
+
+
+func _draw_person(person: Person, at: Vector2) -> void:
+	var stage: Person.Stage = person.stage()
+	var color: Color = STAGE_COLORS[stage]
+	if stage == Person.Stage.TOUCHED:
+		draw_circle(at, GLOW_RADIUS, GLOW_COLOR)
+	draw_circle(at, DOT_RADIUS, color)
+	var bar_origin: Vector2 = at + BAR_OFFSET
+	draw_rect(Rect2(bar_origin, BAR_SIZE), BAR_BACKGROUND)
+	var fill: float = BAR_SIZE.x * person.faith / Person.MAX_FAITH
+	draw_rect(Rect2(bar_origin, Vector2(fill, BAR_SIZE.y)), color)

@@ -1,0 +1,7 @@
+[gd_resource type="Resource" script_class="FaithRules" format=3]
+
+[ext_resource type="Script" path="res://sim/faith_rules.gd" id="1_jk8h0"]
+
+[resource]
+script = ExtResource("1_jk8h0")
+decay_outside_field = 0.1

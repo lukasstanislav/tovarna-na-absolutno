@@ -1,38 +1,83 @@
 extends Node2D
-## Prototype entry scene: builds the world and wires views, camera and input.
-## Prototype controls: left click builds or removes a large Karburátor,
-## right click starts or stops one, H toggles the heatmap.
+## Prototype entry scene: builds the world, runs the fixed tick and wires
+## views, camera and input.
+## Prototype controls:
+##   left click   build or remove a large Karburátor
+##   right click  start or stop a Karburátor
+##   P            spawn a person on the hovered hex
+##   H            toggle the heatmap
+##   Space        pause, 1/2/3 game speed 1x/5x/20x
 
 const MAP_WIDTH: int = 40
 const MAP_HEIGHT: int = 30
+const START_PEOPLE: int = 40
+const START_PEOPLE_RADIUS: int = 12
+const START_MAX_FAITH: float = 20.0
+const RANDOM_SEED: int = 1922
+const SPEEDS: Array[int] = [1, 5, 20]
+## Upper bound so a long frame cannot snowball into ever more ticks.
+const MAX_TICKS_PER_FRAME: int = 40
 const KARBURATOR_LARGE: KarburatorType = preload("res://data/karburator_large.tres")
+const FAITH_RULES: FaithRules = preload("res://data/faith_rules.tres")
 
 var _world: World
+var _tick_accumulator: float = 0.0
+var _speed: int = 1
+var _paused: bool = false
 
 @onready var _map_view: MapView = $MapView
 @onready var _field_overlay: FieldOverlay = $FieldOverlay
 @onready var _building_view: BuildingView = $BuildingView
+@onready var _people_view: PeopleView = $PeopleView
 @onready var _camera: CameraController = $Camera
 
 
 func _ready() -> void:
-	_world = World.new(HexMap.new(MAP_WIDTH, MAP_HEIGHT))
+	_world = World.new(HexMap.new(MAP_WIDTH, MAP_HEIGHT), FAITH_RULES)
 	_map_view.setup(_world.map)
 	_field_overlay.setup(_world)
 	_building_view.setup(_world)
+	_people_view.setup(_world)
 	_camera.bounds = HexLayout.bounds_of(_world.map.hexes())
 	_camera.position = _camera.bounds.get_center()
 	_world.build_karburator(KARBURATOR_LARGE, _world.map.center())
+	_spawn_start_people()
+
+
+func _process(delta: float) -> void:
+	if _paused:
+		return
+	_tick_accumulator += delta * _speed
+	var ticks: int = 0
+	while _tick_accumulator >= World.TICK_SECONDS and ticks < MAX_TICKS_PER_FRAME:
+		_world.tick()
+		_tick_accumulator -= World.TICK_SECONDS
+		ticks += 1
+	if ticks == MAX_TICKS_PER_FRAME:
+		_tick_accumulator = 0.0
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("toggle_heatmap"):
 		_field_overlay.visible = not _field_overlay.visible
-		return
-	var button: InputEventMouseButton = event as InputEventMouseButton
+	elif event.is_action_pressed("toggle_pause"):
+		_paused = not _paused
+	elif event.is_action_pressed("speed_1"):
+		_speed = SPEEDS[0]
+	elif event.is_action_pressed("speed_2"):
+		_speed = SPEEDS[1]
+	elif event.is_action_pressed("speed_3"):
+		_speed = SPEEDS[2]
+	elif event.is_action_pressed("spawn_person"):
+		_world.spawn_person(_hovered_hex())
+	else:
+		_handle_click(event as InputEventMouseButton)
+
+
+func _handle_click(button: InputEventMouseButton) -> void:
 	if button == null or not button.pressed:
 		return
-	var hex: Vector2i = HexLayout.pixel_to_hex(get_local_mouse_position())
+	var hex: Vector2i = _hovered_hex()
 	var karburator: Karburator = _world.karburator_at(hex)
 	if button.button_index == MOUSE_BUTTON_LEFT:
 		if karburator == null:
@@ -41,3 +86,17 @@ func _unhandled_input(event: InputEvent) -> void:
 			_world.remove_karburator(karburator)
 	elif button.button_index == MOUSE_BUTTON_RIGHT and karburator != null:
 		_world.set_karburator_running(karburator, not karburator.running)
+
+
+func _hovered_hex() -> Vector2i:
+	return HexLayout.pixel_to_hex(get_local_mouse_position())
+
+
+## Scatters people around the map center, some inside the field, some outside.
+func _spawn_start_people() -> void:
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = RANDOM_SEED
+	var candidates: Array[Vector2i] = Hex.in_range(_world.map.center(), START_PEOPLE_RADIUS)
+	for i: int in START_PEOPLE:
+		var hex: Vector2i = candidates[rng.randi_range(0, candidates.size() - 1)]
+		_world.spawn_person(hex, rng.randf_range(0.0, START_MAX_FAITH))
