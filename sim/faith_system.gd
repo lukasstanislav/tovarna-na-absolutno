@@ -6,7 +6,8 @@ class_name FaithSystem
 ## Converted people do not change and exert no influence: they have left.
 
 
-static func step(people: Array[Person], field: AbsoluteField, rules: FaithRules, delta: float) -> void:
+static func step(people: Array[Person], field: AbsoluteField, rules: FaithRules, delta: float,
+		cult_field: CultField = null) -> void:
 	var leaders: Array[Person] = []
 	var disbelievers: Array[Person] = []
 	_collect_influencers(people, leaders, disbelievers)
@@ -14,7 +15,7 @@ static func step(people: Array[Person], field: AbsoluteField, rules: FaithRules,
 	var changes: Array[float] = []
 	changes.resize(people.size())
 	for i: int in people.size():
-		changes[i] = breakdown(people[i], field, rules, leaders, disbelievers).total() * delta
+		changes[i] = breakdown(people[i], field, rules, leaders, disbelievers, cult_field).total() * delta
 
 	for i: int in people.size():
 		var person: Person = people[i]
@@ -24,17 +25,18 @@ static func step(people: Array[Person], field: AbsoluteField, rules: FaithRules,
 
 ## Breakdown for one person against everyone in `people`. For display; the
 ## step itself collects the influencers once for all people.
-static func breakdown_in(person: Person, people: Array[Person], field: AbsoluteField, rules: FaithRules) -> FaithBreakdown:
+static func breakdown_in(person: Person, people: Array[Person], field: AbsoluteField, rules: FaithRules,
+		cult_field: CultField = null) -> FaithBreakdown:
 	var leaders: Array[Person] = []
 	var disbelievers: Array[Person] = []
 	_collect_influencers(people, leaders, disbelievers)
-	return breakdown(person, field, rules, leaders, disbelievers)
+	return breakdown(person, field, rules, leaders, disbelievers, cult_field)
 
 
 ## Faith change per second for one person, split by source. Disbelief cuts
 ## gains only, so it is applied to the sum of all gains.
 static func breakdown(person: Person, field: AbsoluteField, rules: FaithRules,
-		leaders: Array[Person], disbelievers: Array[Person]) -> FaithBreakdown:
+		leaders: Array[Person], disbelievers: Array[Person], cult_field: CultField = null) -> FaithBreakdown:
 	var result: FaithBreakdown = FaithBreakdown.new()
 	if person.is_converted():
 		return result
@@ -48,6 +50,9 @@ static func breakdown(person: Person, field: AbsoluteField, rules: FaithRules,
 		result.resting = -rules.decay_resting_at_home
 	else:
 		result.outside_field = -rules.decay_outside_field
+
+	if cult_field != null:
+		result.cult = cult_field.strength_at(person.hex)
 
 	var leader_gain: float = 0.0
 	for leader: Person in leaders:
@@ -69,7 +74,7 @@ static func breakdown(person: Person, field: AbsoluteField, rules: FaithRules,
 			result.disbelievers_hidden -= rules.disbeliever_rate
 
 	if person.is_disbeliever:
-		var gain: float = result.field + result.idle + leader_gain
+		var gain: float = result.field + result.idle + result.cult + leader_gain
 		result.own_disbelief = gain * (rules.disbeliever_gain_multiplier - 1.0)
 		result.own_disbelief_hidden = not person.disbeliever_revealed
 	return result

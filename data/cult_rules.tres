@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="CultRules" format=3]
+
+[ext_resource type="Script" path="res://sim/cult_rules.gd" id="1_w4a7e"]
+
+[resource]
+script = ExtResource("1_w4a7e")
+join_range = 8
+pressure_per_member = 0.02
+pressure_radius = 3
+max_pressure = 0.3

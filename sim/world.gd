@@ -6,6 +6,7 @@ extends RefCounted
 signal karburators_changed
 signal factories_changed
 signal houses_changed
+signal cults_changed
 signal field_changed
 signal people_changed
 signal ticked
@@ -25,11 +26,14 @@ var rules: FaithRules
 var person_rules: PersonRules
 var economy_rules: EconomyRules
 var day_rules: DayRules
+var cult_rules: CultRules
 var pathfinder: Pathfinder
 var money: float = 0.0
 var karburators: Array[Karburator] = []
 var factories: Array[Factory] = []
 var houses: Array[House] = []
+var cults: Array[Cult] = []
+var cult_field: CultField = CultField.new()
 var market: Market
 var field: AbsoluteField = AbsoluteField.new()
 var people: Array[Person] = []
@@ -39,6 +43,7 @@ var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _next_person_id: int = 1
 var _next_factory_id: int = 1
 var _next_house_id: int = 1
+var _next_cult_id: int = 1
 var _unpaid_time: float = 0.0
 var _was_night: bool = false
 
@@ -50,6 +55,7 @@ func _init(p_map: HexMap, p_rules: GameRules = null, p_seed: int = 0) -> void:
 	person_rules = game_rules.person
 	economy_rules = game_rules.economy
 	day_rules = game_rules.day
+	cult_rules = game_rules.cult
 	market = Market.new(game_rules.market)
 	money = economy_rules.start_money
 	pathfinder = Pathfinder.new(map)
@@ -65,7 +71,8 @@ func tick() -> void:
 	MovementSystem.step(people, person_rules, TICK_SECONDS)
 	money += market.step(_update_work(TICK_SECONDS, night), TICK_SECONDS)
 	_pay_wages(TICK_SECONDS)
-	FaithSystem.step(people, field, rules, TICK_SECONDS)
+	FaithSystem.step(people, field, rules, TICK_SECONDS, cult_field)
+	_handle_conversions()
 	_reveal_traits()
 	tick_count += 1
 	ticked.emit()
@@ -114,9 +121,30 @@ func house_at(hex: Vector2i) -> House:
 	return null
 
 
-## One building per hex.
+func cult_at(hex: Vector2i) -> Cult:
+	for cult: Cult in cults:
+		if cult.shrine == hex:
+			return cult
+	return null
+
+
+## One building per hex. Cult shrines count as buildings.
 func has_building(hex: Vector2i) -> bool:
-	return karburator_at(hex) != null or factory_at(hex) != null or house_at(hex) != null
+	return karburator_at(hex) != null or factory_at(hex) != null \
+		or house_at(hex) != null or cult_at(hex) != null
+
+
+func cult_members(cult: Cult) -> Array[Person]:
+	var result: Array[Person] = []
+	for person: Person in people:
+		if person.cult == cult:
+			result.append(person)
+	return result
+
+
+## The game is lost when nobody works for MEAS any more.
+func is_lost() -> bool:
+	return payroll_count() == 0
 
 
 func residents(house: House) -> Array[Person]:
@@ -253,7 +281,15 @@ func order_move(person: Person, target: Vector2i) -> bool:
 
 
 func _assign_path(person: Person, target: Vector2i) -> bool:
-	if person.is_converted() or not map.has_hex(target):
+	if person.is_converted():
+		return false
+	return _set_path(person, target)
+
+
+## Path assignment without the player-order checks; also used to walk
+## converted people to their cult.
+func _set_path(person: Person, target: Vector2i) -> bool:
+	if not map.has_hex(target):
 		return false
 	var new_path: Array[Vector2i] = []
 	var start: Vector2i = person.hex
@@ -435,6 +471,71 @@ func _update_work(delta: float, night: bool) -> float:
 	for person: Person in to_return:
 		order_group_move([person] as Array[Person], person.factory.hex)
 	return produced
+
+
+## Newly converted people leave MEAS: they give up their job and bed,
+## then join the nearest cult in range or found a new one where they stand.
+func _handle_conversions() -> void:
+	var changed: bool = false
+	for person: Person in people:
+		if not person.is_converted() or person.cult != null:
+			continue
+		person.factory = null
+		person.home = null
+		person.working = false
+		person.resting = false
+		person.cult = _nearest_cult(person.hex)
+		if person.cult == null:
+			person.cult = _found_cult(person.hex)
+		_walk_to_shrine(person)
+		changed = true
+	if changed:
+		_rebuild_cult_field()
+		people_changed.emit()
+		cults_changed.emit()
+
+
+func _nearest_cult(hex: Vector2i) -> Cult:
+	var best: Cult = null
+	for cult: Cult in cults:
+		var distance: int = Hex.distance(hex, cult.shrine)
+		if distance <= cult_rules.join_range and (best == null or distance < Hex.distance(hex, best.shrine)):
+			best = cult
+	return best
+
+
+## The shrine goes on the nearest hex without a building.
+func _found_cult(hex: Vector2i) -> Cult:
+	var shrine: Vector2i = hex
+	for radius: int in MAX_SPREAD_RADIUS + 1:
+		var found: bool = false
+		for candidate: Vector2i in Hex.ring(hex, radius):
+			if map.has_hex(candidate) and not has_building(candidate):
+				shrine = candidate
+				found = true
+				break
+		if found:
+			break
+	var cult: Cult = Cult.new(_next_cult_id, shrine)
+	_next_cult_id += 1
+	cults.append(cult)
+	return cult
+
+
+func _walk_to_shrine(person: Person) -> void:
+	person.path.clear()
+	person.step_progress = 0.0
+	var hex: Vector2i = _nearest_free_hex(person.cult.shrine, person.hex, occupancy())
+	if hex != NO_HEX:
+		_set_path(person, hex)
+
+
+func _rebuild_cult_field() -> void:
+	var members: Dictionary[Cult, int] = {}
+	for person: Person in people:
+		if person.cult != null:
+			members[person.cult] = members.get(person.cult, 0) + 1
+	cult_field.rebuild(map, cults, members, cult_rules)
 
 
 ## Nightfall: everyone with a home walks to it. People without a home

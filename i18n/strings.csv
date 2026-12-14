@@ -56,3 +56,7 @@ STATE_RESTING,resting at home,odpočívá doma
 INFLUENCE_RESTING,Resting at home: %+.2f/s,Odpočinek doma: %+.2f/s
 HUD_DAY,"Day %d, night in %d:%02d","Den %d, noc za %d:%02d"
 HUD_NIGHT,"Day %d, night, morning in %d:%02d","Den %d, noc, ráno za %d:%02d"
+INFLUENCE_CULT,Cult nearby: %+.2f/s,Sekta v okolí: %+.2f/s
+HUD_CULTS,"Cults: %d, converted: %d","Sekty: %d, obrácení: %d"
+GAME_OVER_TITLE,MEAS has fallen,MEAS padl
+GAME_OVER_TEXT,Nobody works for MEAS any more. Day %d.,Pro MEAS už nikdo nepracuje. Den %d.

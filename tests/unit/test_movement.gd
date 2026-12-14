@@ -90,13 +90,14 @@ func test_order_to_unreachable_target_fails() -> void:
 	assert_false(person.is_moving())
 
 
-func test_converted_person_ignores_orders_and_stops() -> void:
+func test_converted_person_ignores_orders_and_goes_to_cult() -> void:
 	var person: Person = _world.spawn_person(_map.center())
 	_world.order_move(person, _map.center() + Vector2i(5, 0))
 	person.faith = Person.MAX_FAITH
 	assert_false(_world.order_move(person, _map.center()))
 	_world.tick()
-	assert_false(person.is_moving())
+	assert_not_null(person.cult)
+	assert_eq(Hex.distance(person.destination(), person.cult.shrine), 1)
 
 
 func test_faith_uses_hex_being_left() -> void:

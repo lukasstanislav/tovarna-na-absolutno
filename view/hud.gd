@@ -9,7 +9,8 @@ const PEOPLE_KEY: String = "HUD_PEOPLE"
 const WAGES_KEY: String = "HUD_WAGES"
 const DAY_KEY: String = "HUD_DAY"
 const NIGHT_KEY: String = "HUD_NIGHT"
-const KEYS: Array[String] = [MONEY_KEY, PRICE_KEY, SALES_KEY, PEOPLE_KEY, WAGES_KEY, DAY_KEY, NIGHT_KEY]
+const CULTS_KEY: String = "HUD_CULTS"
+const KEYS: Array[String] = [MONEY_KEY, PRICE_KEY, SALES_KEY, PEOPLE_KEY, WAGES_KEY, DAY_KEY, NIGHT_KEY, CULTS_KEY]
 const MARGIN: int = 4
 const FONT_SIZE: int = 8
 const BACKGROUND: Color = Color(0.0, 0.0, 0.0, 0.55)
@@ -21,6 +22,7 @@ var _price: Label
 var _sales: Label
 var _people: Label
 var _wages: Label
+var _cults: Label
 
 
 func setup(world: World) -> void:
@@ -44,6 +46,7 @@ func _ready() -> void:
 	_sales = _make_label(lines)
 	_people = _make_label(lines)
 	_wages = _make_label(lines)
+	_cults = _make_label(lines)
 	add_child(panel)
 	panel.position = Vector2(MARGIN, MARGIN)
 
@@ -60,6 +63,7 @@ func _process(_delta: float) -> void:
 	_sales.text = tr(SALES_KEY) % [market.sales_rate, market.sales_rate * market.price()]
 	_people.text = tr(PEOPLE_KEY) % [_world.payroll_count(), _world.total_beds()]
 	_wages.text = tr(WAGES_KEY) % _world.wages_per_second()
+	_cults.text = tr(CULTS_KEY) % [_world.cults.size(), _world.people.size() - _world.payroll_count()]
 
 
 func _make_label(parent: Control) -> Label:

@@ -1,4 +1,4 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene load_steps=13 format=3]
 
 [ext_resource type="Script" path="res://view/main.gd" id="1_main"]
 [ext_resource type="Script" path="res://view/map_view.gd" id="2_map"]
@@ -11,6 +11,7 @@
 [ext_resource type="Script" path="res://view/hud.gd" id="9_hud"]
 [ext_resource type="Script" path="res://view/selection_panel.gd" id="10_panel"]
 [ext_resource type="Script" path="res://view/day_night_tint.gd" id="11_tint"]
+[ext_resource type="Script" path="res://view/game_over.gd" id="12_over"]
 
 [node name="Main" type="Node2D"]
 script = ExtResource("1_main")
@@ -41,6 +42,10 @@ script = ExtResource("10_panel")
 
 [node name="DayNightTint" type="CanvasModulate" parent="."]
 script = ExtResource("11_tint")
+
+[node name="GameOver" type="CanvasLayer" parent="."]
+layer = 10
+script = ExtResource("12_over")
 
 [node name="Camera" type="Camera2D" parent="."]
 script = ExtResource("3_cam")

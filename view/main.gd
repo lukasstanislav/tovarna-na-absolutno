@@ -35,11 +35,13 @@ const MARKET_RULES: MarketRules = preload("res://data/market_rules.tres")
 const ECONOMY_RULES: EconomyRules = preload("res://data/economy_rules.tres")
 const HOUSE: HouseType = preload("res://data/house.tres")
 const DAY_RULES: DayRules = preload("res://data/day_rules.tres")
+const CULT_RULES: CultRules = preload("res://data/cult_rules.tres")
 
 var _world: World
 var _tick_accumulator: float = 0.0
 var _speed: int = 1
 var _paused: bool = false
+var _game_over: bool = false
 
 @onready var _map_view: MapView = $MapView
 @onready var _field_overlay: FieldOverlay = $FieldOverlay
@@ -49,11 +51,12 @@ var _paused: bool = false
 @onready var _hud: Hud = $Hud
 @onready var _selection_panel: SelectionPanel = $SelectionPanel
 @onready var _day_night_tint: DayNightTint = $DayNightTint
+@onready var _game_over_screen: GameOver = $GameOver
 @onready var _camera: CameraController = $Camera
 
 
 func _ready() -> void:
-	var rules: GameRules = GameRules.create(FAITH_RULES, PERSON_RULES, MARKET_RULES, ECONOMY_RULES, DAY_RULES)
+	var rules: GameRules = GameRules.create(FAITH_RULES, PERSON_RULES, MARKET_RULES, ECONOMY_RULES, DAY_RULES, CULT_RULES)
 	_world = World.new(HexMap.new(MAP_WIDTH, MAP_HEIGHT), rules, RANDOM_SEED)
 	_map_view.setup(_world.map)
 	_field_overlay.setup(_world)
@@ -71,7 +74,11 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	if _paused:
+	if _paused or _game_over:
+		return
+	if _world.is_lost():
+		_game_over = true
+		_game_over_screen.show_lost(_world.day_number())
 		return
 	_tick_accumulator += delta * _speed
 	var ticks: int = 0

@@ -6,6 +6,7 @@ extends Node2D
 ## show its slots: white = working, grey = assigned but not working,
 ## dark = free, red = closed by throttling.
 ## House: pale block with a roof. Pips below: white = bed taken, dark = free.
+## Cult shrine: purple diamond.
 
 const KARBURATOR_COLOR: Color = Color("2b2b33")
 const KARBURATOR_STOPPED_COLOR: Color = Color("77777f")
@@ -29,6 +30,10 @@ const ROOF_COLOR: Color = Color("8c4a3a")
 const ROOF_HEIGHT: float = 5.0
 const PIP_TAKEN: Color = Color.WHITE
 
+const SHRINE_COLOR: Color = Color("9b4dca")
+const SHRINE_OUTLINE: Color = Color("2b1236")
+const SHRINE_SIZE: Vector2 = Vector2(8, 10)
+
 var _world: World
 
 
@@ -51,6 +56,19 @@ func _draw() -> void:
 		_draw_factory(factory)
 	for house: House in _world.houses:
 		_draw_house(house)
+	for cult: Cult in _world.cults:
+		_draw_shrine(cult)
+
+
+func _draw_shrine(cult: Cult) -> void:
+	var center: Vector2 = HexLayout.hex_to_pixel(cult.shrine)
+	var points: PackedVector2Array = PackedVector2Array([
+		center + Vector2(0, -SHRINE_SIZE.y), center + Vector2(SHRINE_SIZE.x, 0),
+		center + Vector2(0, SHRINE_SIZE.y), center + Vector2(-SHRINE_SIZE.x, 0),
+	])
+	draw_colored_polygon(points, SHRINE_COLOR)
+	points.append(points[0])
+	draw_polyline(points, SHRINE_OUTLINE, 1.0)
 
 
 func _draw_house(house: House) -> void:

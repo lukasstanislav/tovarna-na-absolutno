@@ -16,6 +16,8 @@ var faith: float = 0.0
 var working: bool = false
 ## At home at night. Resting people are not idle. Set each tick.
 var resting: bool = false
+## The cult a converted person belongs to, or null.
+var cult: Cult = null
 ## Assigned workplace, or null. Kept while the person is sent elsewhere.
 var factory: Factory = null
 ## Where this person sleeps, or null when homeless.

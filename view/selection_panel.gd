@@ -39,6 +39,7 @@ const FIELD_KEY: String = "INFLUENCE_FIELD"
 const IDLE_INFLUENCE_KEY: String = "INFLUENCE_IDLE"
 const OUTSIDE_KEY: String = "INFLUENCE_OUTSIDE"
 const RESTING_INFLUENCE_KEY: String = "INFLUENCE_RESTING"
+const CULT_INFLUENCE_KEY: String = "INFLUENCE_CULT"
 const LEADERS_KEY: String = "INFLUENCE_LEADERS"
 const DISBELIEVERS_KEY: String = "INFLUENCE_DISBELIEVERS"
 const OWN_DISBELIEF_KEY: String = "INFLUENCE_OWN_DISBELIEF"
@@ -49,7 +50,7 @@ const KEYS: Array[String] = [
 	HOME_KEY, TRAITS_KEY, "STAGE_CALM", "STAGE_TOUCHED", "STAGE_CONVERTED",
 	WORKING_KEY, IDLE_KEY, WALKING_KEY, RESTING_KEY, FACTORY_KEY, NO_WORKPLACE_KEY,
 	HOUSE_KEY, HOMELESS_KEY, LEADER_KEY, DISBELIEVER_KEY, NO_TRAITS_KEY, HIDDEN_KEY,
-	TOTAL_KEY, FIELD_KEY, IDLE_INFLUENCE_KEY, OUTSIDE_KEY, RESTING_INFLUENCE_KEY, LEADERS_KEY,
+	TOTAL_KEY, FIELD_KEY, IDLE_INFLUENCE_KEY, OUTSIDE_KEY, RESTING_INFLUENCE_KEY, CULT_INFLUENCE_KEY, LEADERS_KEY,
 	DISBELIEVERS_KEY, OWN_DISBELIEF_KEY, UNKNOWN_KEY,
 ]
 ## Influences smaller than this (Faith per second) are not listed.
@@ -134,7 +135,7 @@ func _show_person(person: Person) -> void:
 func _add_influences(line: int, person: Person) -> int:
 	if _world == null:
 		return line
-	var parts: FaithBreakdown = FaithSystem.breakdown_in(person, _world.people, _world.field, _world.rules)
+	var parts: FaithBreakdown = FaithSystem.breakdown_in(person, _world.people, _world.field, _world.rules, _world.cult_field)
 	line = _set_line(line, " ")
 	line = _set_line(line, tr(TOTAL_KEY) % parts.total(), TITLE_COLOR)
 	var show_hidden: bool = _people_view != null and _people_view.show_hidden_traits
@@ -155,6 +156,7 @@ func _add_influences(line: int, person: Person) -> int:
 		[IDLE_INFLUENCE_KEY, parts.idle],
 		[OUTSIDE_KEY, parts.outside_field],
 		[RESTING_INFLUENCE_KEY, parts.resting],
+		[CULT_INFLUENCE_KEY, parts.cult],
 		[LEADERS_KEY, leaders],
 		[DISBELIEVERS_KEY, disbelievers],
 		[OWN_DISBELIEF_KEY, own_disbelief],
