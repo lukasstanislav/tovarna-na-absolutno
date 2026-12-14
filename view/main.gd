@@ -2,13 +2,17 @@ extends Node2D
 ## Prototype entry scene: builds the world, runs the fixed tick and wires
 ## views, camera and input.
 ## Prototype controls:
-##   left click   build or remove a large Karburátor
-##   right click  start or stop a Karburátor
+##   left click   select a person, drag for a box, Shift adds
+##   right click  send the selection to a hex
+##   B            build or remove a large Karburátor on the hovered hex
+##   K            start or stop the Karburátor on the hovered hex
 ##   P            spawn a person on the hovered hex
 ##   J            toggle working for everyone on the hovered hex
 ##   T            debug: show hidden traits
 ##   H            toggle the heatmap
 ##   Space        pause, 1/2/3 game speed 1x/5x/20x
+##   F1           show or hide the key legend
+## Keep view/legend.gd and the LEGEND_* translations in step with this list.
 
 const MAP_WIDTH: int = 40
 const MAP_HEIGHT: int = 30
@@ -22,6 +26,7 @@ const SPEEDS: Array[int] = [1, 5, 20]
 const MAX_TICKS_PER_FRAME: int = 40
 const KARBURATOR_LARGE: KarburatorType = preload("res://data/karburator_large.tres")
 const FAITH_RULES: FaithRules = preload("res://data/faith_rules.tres")
+const PERSON_RULES: PersonRules = preload("res://data/person_rules.tres")
 
 var _world: World
 var _tick_accumulator: float = 0.0
@@ -32,15 +37,17 @@ var _paused: bool = false
 @onready var _field_overlay: FieldOverlay = $FieldOverlay
 @onready var _building_view: BuildingView = $BuildingView
 @onready var _people_view: PeopleView = $PeopleView
+@onready var _selection: SelectionController = $SelectionController
 @onready var _camera: CameraController = $Camera
 
 
 func _ready() -> void:
-	_world = World.new(HexMap.new(MAP_WIDTH, MAP_HEIGHT), FAITH_RULES, RANDOM_SEED)
+	_world = World.new(HexMap.new(MAP_WIDTH, MAP_HEIGHT), FAITH_RULES, RANDOM_SEED, PERSON_RULES)
 	_map_view.setup(_world.map)
 	_field_overlay.setup(_world)
 	_building_view.setup(_world)
 	_people_view.setup(_world)
+	_selection.setup(_world, _people_view)
 	_camera.bounds = HexLayout.bounds_of(_world.map.hexes())
 	_camera.position = _camera.bounds.get_center()
 	_world.build_karburator(KARBURATOR_LARGE, _world.map.center())
@@ -58,6 +65,7 @@ func _process(delta: float) -> void:
 		ticks += 1
 	if ticks == MAX_TICKS_PER_FRAME:
 		_tick_accumulator = 0.0
+	_people_view.interpolation = _tick_accumulator / World.TICK_SECONDS
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -77,22 +85,16 @@ func _unhandled_input(event: InputEvent) -> void:
 		_people_view.set_show_hidden_traits(not _people_view.show_hidden_traits)
 	elif event.is_action_pressed("toggle_working"):
 		_toggle_working_on_hex(_hovered_hex())
-	else:
-		_handle_click(event as InputEventMouseButton)
-
-
-func _handle_click(button: InputEventMouseButton) -> void:
-	if button == null or not button.pressed:
-		return
-	var hex: Vector2i = _hovered_hex()
-	var karburator: Karburator = _world.karburator_at(hex)
-	if button.button_index == MOUSE_BUTTON_LEFT:
+	elif event.is_action_pressed("build_karburator"):
+		var karburator: Karburator = _world.karburator_at(_hovered_hex())
 		if karburator == null:
-			_world.build_karburator(KARBURATOR_LARGE, hex)
+			_world.build_karburator(KARBURATOR_LARGE, _hovered_hex())
 		else:
 			_world.remove_karburator(karburator)
-	elif button.button_index == MOUSE_BUTTON_RIGHT and karburator != null:
-		_world.set_karburator_running(karburator, not karburator.running)
+	elif event.is_action_pressed("toggle_karburator"):
+		var karburator: Karburator = _world.karburator_at(_hovered_hex())
+		if karburator != null:
+			_world.set_karburator_running(karburator, not karburator.running)
 
 
 ## If anyone on the hex is idle, puts everyone to work; otherwise makes all idle.
@@ -116,7 +118,11 @@ func _spawn_start_people() -> void:
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = RANDOM_SEED
 	var candidates: Array[Vector2i] = Hex.in_range(_world.map.center(), START_PEOPLE_RADIUS)
-	for i: int in START_PEOPLE:
+	var spawned: int = 0
+	while spawned < START_PEOPLE:
 		var hex: Vector2i = candidates[rng.randi_range(0, candidates.size() - 1)]
 		var person: Person = _world.spawn_person(hex, rng.randf_range(0.0, START_MAX_FAITH))
+		if person == null:
+			continue
+		spawned += 1
 		_world.set_person_working(person, rng.randf() < START_WORKING_CHANCE)

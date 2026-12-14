@@ -1,2 +1,15 @@
 keys,en,cs
 GAME_TITLE,The Absolute at Large,Továrna na absolutno
+LEGEND_TITLE,Controls,Ovládání
+LEGEND_SELECT,"Left click, drag: select (Shift adds)","Levé tlačítko, tažení: výběr (Shift přidá)"
+LEGEND_MOVE,Right click: move selected,Pravé tlačítko: přesun vybraných
+LEGEND_CAMERA,"WASD, arrows, two fingers: move view","WASD, šipky, dva prsty: posun pohledu"
+LEGEND_ZOOM,"Wheel, pinch: zoom","Kolečko, sevření prstů: přiblížení"
+LEGEND_BUILD,B: build or remove Karburátor,B: postavit nebo zbourat Karburátor
+LEGEND_KARBURATOR,K: start or stop Karburátor,K: spustit nebo zastavit Karburátor
+LEGEND_SPAWN,P: add person,P: přidat člověka
+LEGEND_WORK,J: work or idle,J: práce nebo nečinnost
+LEGEND_HEATMAP,H: heatmap,H: teplotní mapa
+LEGEND_TRAITS,T: show hidden traits,T: ukázat skryté vlastnosti
+LEGEND_TIME,"Space: pause, 1 2 3: speed","Mezerník: pauza, 1 2 3: rychlost"
+LEGEND_HIDE,F1: hide this help,F1: skrýt nápovědu

@@ -1,0 +1,7 @@
+[gd_resource type="Resource" script_class="PersonRules" format=3]
+
+[ext_resource type="Script" path="res://sim/person_rules.gd" id="1_wtrwc"]
+
+[resource]
+script = ExtResource("1_wtrwc")
+walk_speed = 1.5

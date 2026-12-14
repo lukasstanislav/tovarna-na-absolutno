@@ -141,7 +141,7 @@ func test_trait_chances_zero_and_one() -> void:
 	_rules.disbeliever_chance = 0.0
 	var world: World = World.new(_map, _rules)
 	for i: int in 20:
-		var person: Person = world.spawn_person(_map.center())
+		var person: Person = world.spawn_person(_map.center() + Vector2i(i % 5, 0))
 		assert_true(person.is_leader)
 		assert_false(person.is_disbeliever)
 
@@ -180,7 +180,7 @@ func test_same_seed_gives_same_traits() -> void:
 	for result: Array[String] in [first, second]:
 		var world: World = World.new(_map, _rules, 42)
 		for i: int in 30:
-			var person: Person = world.spawn_person(_map.center())
+			var person: Person = world.spawn_person(_map.center() + Vector2i(i % 5, 0))
 			result.append("%s%s" % [int(person.is_leader), int(person.is_disbeliever)])
 	assert_eq(first, second)
 	assert_true(first.has("10") or first.has("11"), "some leaders rolled")

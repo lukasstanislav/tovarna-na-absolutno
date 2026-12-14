@@ -1,4 +1,4 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://view/main.gd" id="1_main"]
 [ext_resource type="Script" path="res://view/map_view.gd" id="2_map"]
@@ -6,6 +6,8 @@
 [ext_resource type="Script" path="res://view/field_overlay.gd" id="4_field"]
 [ext_resource type="Script" path="res://view/building_view.gd" id="5_build"]
 [ext_resource type="Script" path="res://view/people_view.gd" id="6_people"]
+[ext_resource type="Script" path="res://view/selection_controller.gd" id="7_select"]
+[ext_resource type="Script" path="res://view/legend.gd" id="8_legend"]
 
 [node name="Main" type="Node2D"]
 script = ExtResource("1_main")
@@ -21,6 +23,12 @@ script = ExtResource("5_build")
 
 [node name="PeopleView" type="Node2D" parent="."]
 script = ExtResource("6_people")
+
+[node name="SelectionController" type="Node2D" parent="."]
+script = ExtResource("7_select")
+
+[node name="Legend" type="CanvasLayer" parent="."]
+script = ExtResource("8_legend")
 
 [node name="Camera" type="Camera2D" parent="."]
 script = ExtResource("3_cam")

@@ -1,0 +1,17 @@
+extends GutTest
+## Every legend line must exist in English and Czech.
+
+const LOCALES: Array[String] = ["en", "cs"]
+
+
+func test_legend_keys_are_translated() -> void:
+	var keys: Array[String] = Legend.LINES.duplicate()
+	keys.append(Legend.TITLE)
+	for locale: String in LOCALES:
+		var translation: Translation = TranslationServer.get_translation_object(locale)
+		assert_not_null(translation, "locale %s" % locale)
+		if translation == null:
+			continue
+		for key: String in keys:
+			var text: String = translation.get_message(key)
+			assert_true(text != "" and text != key, "%s missing in %s" % [key, locale])

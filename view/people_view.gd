@@ -1,6 +1,8 @@
 class_name PeopleView
 extends Node2D
 ## Placeholder people: a dot colored by stage with a Faith bar above it.
+## Positions are snapshotted every tick and drawn interpolated between the
+## last two snapshots, so movement looks smooth at 10 ticks per second.
 ## Touched people glow, working people have a dark ring. Revealed traits
 ## show as a gold triangle (leader) or a blue square (disbeliever). Several people on one hex are spread out.
 
@@ -24,6 +26,7 @@ const MARKER_OFFSET: Vector2 = Vector2(7, -7)
 const WORK_RING_COLOR: Color = Color("1d1d24")
 const WORK_RING_RADIUS: float = 4.0
 ## Positions inside a hex for the 1st, 2nd, ... person standing on it.
+## One per place: World.MAX_PEOPLE_PER_HEX.
 const SLOTS: Array[Vector2] = [
 	Vector2(0, 0), Vector2(-8, -4), Vector2(8, -4), Vector2(-8, 5),
 	Vector2(8, 5), Vector2(0, -9), Vector2(0, 9),
@@ -31,30 +34,65 @@ const SLOTS: Array[Vector2] = [
 
 ## Debug: also draw hidden traits, faded.
 var show_hidden_traits: bool = false
+## 0..1, how far the current frame is between the last two ticks. Set by main.
+var interpolation: float = 1.0
 var _world: World
+var _previous: Dictionary[int, Vector2] = {}
+var _current: Dictionary[int, Vector2] = {}
 
 
 func setup(world: World) -> void:
 	_world = world
-	_world.people_changed.connect(queue_redraw)
-	_world.ticked.connect(queue_redraw)
-	queue_redraw()
+	_world.people_changed.connect(_snapshot)
+	_world.ticked.connect(_on_ticked)
+	_snapshot()
 
 
 func set_show_hidden_traits(value: bool) -> void:
 	show_hidden_traits = value
+
+
+## Where the person is drawn this frame, in world pixels.
+func drawn_position(person: Person) -> Vector2:
+	if not _current.has(person.id):
+		return HexLayout.hex_to_pixel(person.hex)
+	return _previous[person.id].lerp(_current[person.id], interpolation)
+
+
+func _process(_delta: float) -> void:
 	queue_redraw()
+
+
+func _on_ticked() -> void:
+	_previous = _current
+	_snapshot()
+
+
+## Records where everyone is in the sim right now. People new since the
+## last snapshot start without interpolation.
+func _snapshot() -> void:
+	var next: Dictionary[int, Vector2] = {}
+	var used_slots: Dictionary[Vector2i, int] = {}
+	for person: Person in _world.people:
+		var slot: int = used_slots.get(person.hex, 0)
+		used_slots[person.hex] = slot + 1
+		var offset: Vector2 = SLOTS[slot % SLOTS.size()]
+		var at: Vector2 = HexLayout.hex_to_pixel(person.hex) + offset
+		if person.is_moving():
+			var next_hex: Vector2 = HexLayout.hex_to_pixel(person.path[0]) + offset
+			at = at.lerp(next_hex, person.step_progress)
+		next[person.id] = at
+	_current = next
+	for id: int in _current:
+		if not _previous.has(id):
+			_previous[id] = _current[id]
 
 
 func _draw() -> void:
 	if _world == null:
 		return
-	var used_slots: Dictionary[Vector2i, int] = {}
 	for person: Person in _world.people:
-		var slot: int = used_slots.get(person.hex, 0)
-		used_slots[person.hex] = slot + 1
-		var position_px: Vector2 = HexLayout.hex_to_pixel(person.hex) + SLOTS[slot % SLOTS.size()]
-		_draw_person(person, position_px)
+		_draw_person(person, drawn_position(person))
 
 
 func _draw_person(person: Person, at: Vector2) -> void:

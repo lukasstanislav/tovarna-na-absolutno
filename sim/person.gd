@@ -15,6 +15,11 @@ var faith: float = 0.0
 ## Set by jobs (factories later); a prototype key toggles it for now.
 var working: bool = false
 
+## Hexes still to walk, next one first. Empty when standing.
+var path: Array[Vector2i] = []
+## 0..1, how far along the step from `hex` to `path[0]`.
+var step_progress: float = 0.0
+
 ## Traits act from the start but are hidden from the player until revealed.
 var is_leader: bool = false
 var is_disbeliever: bool = false
@@ -34,6 +39,15 @@ func stage() -> Stage:
 	if faith >= TOUCHED_FAITH:
 		return Stage.TOUCHED
 	return Stage.CALM
+
+
+func is_moving() -> bool:
+	return not path.is_empty()
+
+
+## The hex this person stands on or is walking to.
+func destination() -> Vector2i:
+	return path.back() if is_moving() else hex
 
 
 func is_converted() -> bool:
