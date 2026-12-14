@@ -1,35 +1,38 @@
 class_name PeopleView
 extends Node2D
-## Placeholder people: a dot colored by stage with a Faith bar above it.
+## Placeholder people, drawn compact so 7 fit on one hex:
+##   body    dot colored by stage (calm, touched, converted)
+##   ring    Faith 0-100 as an arc clockwise from the top
+##   outline trait: gold = leader, blue = disbeliever, half and half = both
+##   center  dark dot while working
+##   glow    touched people glow
 ## Positions are snapshotted every tick and drawn interpolated between the
 ## last two snapshots, so movement looks smooth at 10 ticks per second.
-## Touched people glow, working people have a dark ring. Revealed traits
-## show as a gold triangle (leader) or a blue square (disbeliever). Several people on one hex are spread out.
 
-const DOT_RADIUS: float = 3.0
-const GLOW_RADIUS: float = 6.0
-const BAR_SIZE: Vector2 = Vector2(10, 2)
-const BAR_OFFSET: Vector2 = Vector2(-5, -8)
-const BAR_BACKGROUND: Color = Color(0.0, 0.0, 0.0, 0.6)
+const BODY_RADIUS: float = 2.2
+const RING_RADIUS: float = 4.0
+const RING_WIDTH: float = 1.1
+const RING_POINTS: int = 24
+const RING_BACKGROUND: Color = Color(0.0, 0.0, 0.0, 0.55)
+const GLOW_RADIUS: float = 5.3
+const GLOW_COLOR: Color = Color(1.0, 0.75, 0.3, 0.35)
 const STAGE_COLORS: Dictionary[Person.Stage, Color] = {
 	Person.Stage.CALM: Color("dfe6ee"),
 	Person.Stage.TOUCHED: Color("f2a03d"),
 	Person.Stage.CONVERTED: Color("9b4dca"),
 }
-const GLOW_COLOR: Color = Color(1.0, 0.75, 0.3, 0.35)
-## Trait markers to the right of the Faith bar.
 const LEADER_COLOR: Color = Color("f5d742")
 const DISBELIEVER_COLOR: Color = Color("4fc3e8")
+const TRAIT_WIDTH: float = 1.0
 const HIDDEN_ALPHA: float = 0.35
-const MARKER_OFFSET: Vector2 = Vector2(7, -7)
-## Working people get a dark ring, idle people none.
-const WORK_RING_COLOR: Color = Color("1d1d24")
-const WORK_RING_RADIUS: float = 4.0
-## Positions inside a hex for the 1st, 2nd, ... person standing on it.
+const WORK_MARK_RADIUS: float = 1.0
+const WORK_MARK_COLOR: Color = Color("1d1d24")
+## Positions inside a hex for the 1st, 2nd, ... person standing on it:
+## the center, then a hexagon around it, squashed like the tile.
 ## One per place: World.MAX_PEOPLE_PER_HEX.
 const SLOTS: Array[Vector2] = [
-	Vector2(0, 0), Vector2(-8, -4), Vector2(8, -4), Vector2(-8, 5),
-	Vector2(8, 5), Vector2(0, -9), Vector2(0, 9),
+	Vector2(0, 0), Vector2(11, 0), Vector2(-11, 0), Vector2(5.5, -8.5),
+	Vector2(-5.5, 8.5), Vector2(-5.5, -8.5), Vector2(5.5, 8.5),
 ]
 
 ## Debug: also draw hidden traits, faded.
@@ -100,27 +103,25 @@ func _draw_person(person: Person, at: Vector2) -> void:
 	var color: Color = STAGE_COLORS[stage]
 	if stage == Person.Stage.TOUCHED:
 		draw_circle(at, GLOW_RADIUS, GLOW_COLOR)
+	draw_arc(at, RING_RADIUS, 0.0, TAU, RING_POINTS, RING_BACKGROUND, RING_WIDTH)
+	if person.faith > 0.0:
+		var sweep: float = TAU * person.faith / Person.MAX_FAITH
+		draw_arc(at, RING_RADIUS, -PI * 0.5, -PI * 0.5 + sweep, RING_POINTS, color, RING_WIDTH)
+	draw_circle(at, BODY_RADIUS, color)
+	_draw_traits(person, at)
 	if person.working:
-		draw_circle(at, WORK_RING_RADIUS, WORK_RING_COLOR)
-	draw_circle(at, DOT_RADIUS, color)
-	var bar_origin: Vector2 = at + BAR_OFFSET
-	draw_rect(Rect2(bar_origin, BAR_SIZE), BAR_BACKGROUND)
-	var fill: float = BAR_SIZE.x * person.faith / Person.MAX_FAITH
-	draw_rect(Rect2(bar_origin, Vector2(fill, BAR_SIZE.y)), color)
-	var marker: Vector2 = at + MARKER_OFFSET
-	if person.is_leader and (person.leader_revealed or show_hidden_traits):
-		_draw_leader_marker(marker, 1.0 if person.leader_revealed else HIDDEN_ALPHA)
-		marker.x += 5
-	if person.is_disbeliever and (person.disbeliever_revealed or show_hidden_traits):
-		_draw_disbeliever_marker(marker, 1.0 if person.disbeliever_revealed else HIDDEN_ALPHA)
+		draw_circle(at, WORK_MARK_RADIUS, WORK_MARK_COLOR)
 
 
-## Small upward triangle.
-func _draw_leader_marker(at: Vector2, alpha: float) -> void:
-	var points: PackedVector2Array = PackedVector2Array([at + Vector2(0, -2), at + Vector2(2, 2), at + Vector2(-2, 2)])
-	draw_colored_polygon(points, Color(LEADER_COLOR, alpha))
-
-
-## Small square.
-func _draw_disbeliever_marker(at: Vector2, alpha: float) -> void:
-	draw_rect(Rect2(at - Vector2(2, 2), Vector2(4, 4)), Color(DISBELIEVER_COLOR, alpha))
+func _draw_traits(person: Person, at: Vector2) -> void:
+	var leader: bool = person.is_leader and (person.leader_revealed or show_hidden_traits)
+	var disbeliever: bool = person.is_disbeliever and (person.disbeliever_revealed or show_hidden_traits)
+	var leader_color: Color = Color(LEADER_COLOR, 1.0 if person.leader_revealed else HIDDEN_ALPHA)
+	var disbeliever_color: Color = Color(DISBELIEVER_COLOR, 1.0 if person.disbeliever_revealed else HIDDEN_ALPHA)
+	if leader and disbeliever:
+		draw_arc(at, BODY_RADIUS, PI * 0.5, PI * 1.5, RING_POINTS, leader_color, TRAIT_WIDTH)
+		draw_arc(at, BODY_RADIUS, -PI * 0.5, PI * 0.5, RING_POINTS, disbeliever_color, TRAIT_WIDTH)
+	elif leader:
+		draw_arc(at, BODY_RADIUS, 0.0, TAU, RING_POINTS, leader_color, TRAIT_WIDTH)
+	elif disbeliever:
+		draw_arc(at, BODY_RADIUS, 0.0, TAU, RING_POINTS, disbeliever_color, TRAIT_WIDTH)

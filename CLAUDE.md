@@ -27,8 +27,10 @@ Full game design: `docs/design.md` (written in Czech). Read it before changing g
 - Language: GDScript with static typing everywhere (typed vars, params, return types).
   Performance hot spots may later move to C++ via GDExtension.
 - View: 2D isometric look using pointy-top hexes, slightly squashed.
-- Tiles: 32x32 px (2:1 slanted edges, rows every 24 px). Internal resolution 960x540,
-  integer-scaled (x2 at 1080p, x4 at 4K). Still to be verified in a test scene.
+- Tiles: 32x32 px (2:1 slanted edges, rows every 24 px). Base resolution 960x540,
+  integer-scaled (x2 at 1080p, x4 at 4K). Stretch mode canvas_items with aspect expand:
+  drawing happens at native resolution (sharp text), extra window space shows more map.
+  Revisit stretch mode "viewport" if real pixel art needs a strict pixel grid.
 - Map: hex grid in axial coordinates. Pathfinding via AStar2D with custom hex neighbors
   (AStarGrid2D does not support hexes).
 - Architecture: simulation is separate from rendering.

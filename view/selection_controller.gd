@@ -11,7 +11,7 @@ const DRAG_THRESHOLD: float = 4.0
 const SELECTED_COLOR: Color = Color("7cf27c")
 const BOX_FILL: Color = Color(0.49, 0.95, 0.49, 0.12)
 const PATH_COLOR: Color = Color(0.49, 0.95, 0.49, 0.5)
-const RING_RADIUS: float = 5.5
+const RING_RADIUS: float = 6.0
 const ASSIGNMENT_COLOR: Color = Color(0.96, 0.63, 0.24, 0.5)
 
 var selected: Array[Person] = []
