@@ -1,7 +1,7 @@
 class_name Legend
 extends CanvasLayer
-## Key legend in the bottom-left corner. Text comes from translation keys.
-## Never takes mouse input, so clicks pass through to the map.
+## Big Help button in the top-left corner. It opens a window with the key
+## legend. F1 does the same. Text comes from translation keys.
 
 const LINES: Array[String] = [
 	"LEGEND_SELECT",
@@ -14,6 +14,7 @@ const LINES: Array[String] = [
 	"LEGEND_FOREMAN",
 	"LEGEND_SELECT_BUILDING",
 	"LEGEND_BUILD",
+	"LEGEND_PLACE",
 	"LEGEND_THROTTLE",
 	"LEGEND_SPAWN",
 	"LEGEND_HEATMAP",
@@ -22,46 +23,29 @@ const LINES: Array[String] = [
 	"LEGEND_HIDE",
 ]
 const TITLE: String = "LEGEND_TITLE"
+const BUTTON_KEY: String = "HELP_BUTTON"
 const MARGIN: int = 4
-const PADDING: int = 4
-const FONT_SIZE: int = 8
-const TITLE_COLOR: Color = Color("f5d742")
-const BACKGROUND: Color = Color(0.0, 0.0, 0.0, 0.55)
+const BUTTON_FONT_SIZE: int = 12
 
-var _panel: PanelContainer
+var _window: InfoWindow
 
 
 func _ready() -> void:
-	_panel = PanelContainer.new()
-	_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var style: StyleBoxFlat = StyleBoxFlat.new()
-	style.bg_color = BACKGROUND
-	style.set_content_margin_all(PADDING)
-	_panel.add_theme_stylebox_override("panel", style)
+	var button: Button = Button.new()
+	button.text = BUTTON_KEY
+	button.focus_mode = Control.FOCUS_NONE
+	button.add_theme_font_size_override("font_size", BUTTON_FONT_SIZE)
+	button.position = Vector2(MARGIN, MARGIN)
+	add_child(button)
 
-	var lines: VBoxContainer = VBoxContainer.new()
-	lines.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	lines.add_theme_constant_override("separation", 0)
-	_panel.add_child(lines)
-	lines.add_child(_make_label(TITLE, TITLE_COLOR))
+	_window = InfoWindow.new(TITLE)
 	for key: String in LINES:
-		lines.add_child(_make_label(key, Color.WHITE))
-
-	add_child(_panel)
-	_panel.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT, Control.PRESET_MODE_MINSIZE, MARGIN)
-	_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
+		_window.add_line(key, true)
+	add_child(_window)
+	button.pressed.connect(_window.toggle)
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("toggle_help"):
-		_panel.visible = not _panel.visible
+		_window.toggle()
 		get_viewport().set_input_as_handled()
-
-
-func _make_label(key: String, color: Color) -> Label:
-	var label: Label = Label.new()
-	label.text = key
-	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	label.add_theme_font_size_override("font_size", FONT_SIZE)
-	label.add_theme_color_override("font_color", color)
-	return label

@@ -41,12 +41,6 @@ func test_beyond_radius_is_zero() -> void:
 	assert_eq(k.field_strength_at(_center() + Vector2i(5, 0)), 0.0)
 
 
-func test_output_scales_strength() -> void:
-	var k: Karburator = Karburator.new(_type, _center())
-	k.output = 0.5
-	assert_almost_eq(k.field_strength_at(_center()), 0.1, 0.0001)
-
-
 func test_stopped_reactor_has_no_field() -> void:
 	var k: Karburator = Karburator.new(_type, _center())
 	k.running = false

@@ -142,7 +142,8 @@ func _process(_delta: float) -> void:
 	else:
 		_show_person(selected[0])
 	var screen: Vector2 = _panel.get_viewport_rect().size
-	_panel.position = Vector2(screen.x - _panel.size.x - MARGIN, MARGIN)
+	# Below the HUD clock in the top-right corner.
+	_panel.position = Vector2(screen.x - _panel.size.x - MARGIN, Hud.TOP_BAR_HEIGHT + MARGIN)
 
 
 func _show_count(count: int) -> void:
@@ -172,7 +173,7 @@ func _show_building(building: RefCounted) -> void:
 		var karburator: Karburator = building
 		_title.text = tr(karburator.type.name_key)
 		line = _set_line(line, tr("BUILDING_RUNNING" if karburator.running else "BUILDING_STOPPED"))
-		line = _set_line(line, tr("BUILDING_FIELD") % [karburator.type.peak_faith_rate * karburator.output, karburator.type.field_radius])
+		line = _set_line(line, tr("BUILDING_FIELD") % [karburator.type.peak_faith_rate, karburator.type.field_radius])
 		line = _set_line(line, tr("BUILDING_POWERS") % _powered_by(karburator))
 		_start_stop.text = "BUTTON_STOP" if karburator.running else "BUTTON_START"
 	elif building is Factory:

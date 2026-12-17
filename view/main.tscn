@@ -1,4 +1,4 @@
-[gd_scene load_steps=13 format=3]
+[gd_scene load_steps=15 format=3]
 
 [ext_resource type="Script" path="res://view/main.gd" id="1_main"]
 [ext_resource type="Script" path="res://view/map_view.gd" id="2_map"]
@@ -12,6 +12,8 @@
 [ext_resource type="Script" path="res://view/selection_panel.gd" id="10_panel"]
 [ext_resource type="Script" path="res://view/day_night_tint.gd" id="11_tint"]
 [ext_resource type="Script" path="res://view/game_over.gd" id="12_over"]
+[ext_resource type="Script" path="res://view/placement_controller.gd" id="13_place"]
+[ext_resource type="Script" path="res://view/build_panel.gd" id="14_build"]
 
 [node name="Main" type="Node2D"]
 script = ExtResource("1_main")
@@ -30,6 +32,12 @@ script = ExtResource("6_people")
 
 [node name="SelectionController" type="Node2D" parent="."]
 script = ExtResource("7_select")
+
+[node name="PlacementController" type="Node2D" parent="."]
+script = ExtResource("13_place")
+
+[node name="BuildPanel" type="CanvasLayer" parent="."]
+script = ExtResource("14_build")
 
 [node name="Legend" type="CanvasLayer" parent="."]
 script = ExtResource("8_legend")

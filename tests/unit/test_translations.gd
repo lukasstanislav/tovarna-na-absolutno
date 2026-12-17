@@ -7,10 +7,13 @@ const LOCALES: Array[String] = ["en", "cs"]
 func test_legend_keys_are_translated() -> void:
 	var keys: Array[String] = Legend.LINES.duplicate()
 	keys.append(Legend.TITLE)
+	keys.append(Legend.BUTTON_KEY)
+	keys.append_array(InfoWindow.KEYS)
 	keys.append_array(Hud.KEYS)
 	keys.append_array(SelectionPanel.KEYS)
 	keys.append_array(GameOver.KEYS)
 	keys.append_array(SelectionPanel.BUILDING_KEYS)
+	keys.append_array(BuildPanel.KEYS)
 	for path: String in ["res://data/karburator_large.tres", "res://data/karburator_small.tres",
 			"res://data/factory.tres", "res://data/house.tres"]:
 		keys.append(load(path).get("name_key"))

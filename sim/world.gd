@@ -128,6 +128,19 @@ func cult_at(hex: Vector2i) -> Cult:
 	return null
 
 
+## True if a building may go on the hex (money aside).
+func can_build_at(hex: Vector2i) -> bool:
+	return map.has_hex(hex) and not has_building(hex)
+
+
+## True if a running Karburátor is within `max_distance` of the hex.
+func is_powered_at(hex: Vector2i, max_distance: int) -> bool:
+	for karburator: Karburator in karburators:
+		if karburator.running and Hex.distance(karburator.hex, hex) <= max_distance:
+			return true
+	return false
+
+
 ## One building per hex. Cult shrines count as buildings.
 func has_building(hex: Vector2i) -> bool:
 	return karburator_at(hex) != null or factory_at(hex) != null \
@@ -160,6 +173,15 @@ func total_beds() -> int:
 	for house: House in houses:
 		beds += house.type.beds
 	return beds
+
+
+## Energy of all running Karburátors.
+func energy_mwh() -> float:
+	var total: float = 0.0
+	for karburator: Karburator in karburators:
+		if karburator.running:
+			total += karburator.type.energy_mwh
+	return total
 
 
 ## People who still work for MEAS and draw a wage.
@@ -647,12 +669,7 @@ func _next_to_leave() -> Person:
 
 func _update_power() -> void:
 	for factory: Factory in factories:
-		factory.powered = false
-		for karburator: Karburator in karburators:
-			if karburator.running and karburator.output > 0.0 \
-					and Hex.distance(karburator.hex, factory.hex) <= factory.type.max_karburator_distance:
-				factory.powered = true
-				break
+		factory.powered = is_powered_at(factory.hex, factory.type.max_karburator_distance)
 
 
 func remove_karburator(karburator: Karburator) -> void:
@@ -664,13 +681,6 @@ func remove_karburator(karburator: Karburator) -> void:
 func set_karburator_running(karburator: Karburator, running: bool) -> void:
 	if karburator.running != running:
 		karburator.running = running
-		_on_karburators_changed()
-
-
-func set_karburator_output(karburator: Karburator, output: float) -> void:
-	output = clampf(output, 0.0, 1.0)
-	if not is_equal_approx(karburator.output, output):
-		karburator.output = output
 		_on_karburators_changed()
 
 

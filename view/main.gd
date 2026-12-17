@@ -8,13 +8,15 @@ extends Node2D
 ##   G            selected known disbelievers become gendarmes, or back
 ##   O            the one selected person becomes foreman, or back
 ##   left click on a building  details, start/stop, slots and demolish
-##   B / F / R    build a large Karburátor / factory / house on the hovered hex
+##   build panel  bottom center: pick a building, then click a hex to place it
+##   B / F / R    start placing a large Karburátor / factory / house
+##   while placing: left click builds (Shift keeps placing), right click or Esc cancels
 ##   Q / E        close or open one worker slot of the hovered factory
 ##   P            hire a person into a free bed
 ##   T            debug: show hidden traits
 ##   H            toggle the heatmap
 ##   Space        pause, 1/2/3 game speed 1x/5x/20x
-##   F1           show or hide the key legend
+##   F1           show or hide the help window (also the Help button)
 ## Keep view/legend.gd and the LEGEND_* translations in step with this list.
 
 const MAP_WIDTH: int = 40
@@ -28,6 +30,7 @@ const SPEEDS: Array[int] = [1, 5, 20]
 ## Upper bound so a long frame cannot snowball into ever more ticks.
 const MAX_TICKS_PER_FRAME: int = 40
 const KARBURATOR_LARGE: KarburatorType = preload("res://data/karburator_large.tres")
+const KARBURATOR_SMALL: KarburatorType = preload("res://data/karburator_small.tres")
 const FAITH_RULES: FaithRules = preload("res://data/faith_rules.tres")
 const PERSON_RULES: PersonRules = preload("res://data/person_rules.tres")
 const FACTORY: FactoryType = preload("res://data/factory.tres")
@@ -52,6 +55,8 @@ var _game_over: bool = false
 @onready var _selection_panel: SelectionPanel = $SelectionPanel
 @onready var _day_night_tint: DayNightTint = $DayNightTint
 @onready var _game_over_screen: GameOver = $GameOver
+@onready var _placement: PlacementController = $PlacementController
+@onready var _build_panel: BuildPanel = $BuildPanel
 @onready var _camera: CameraController = $Camera
 
 
@@ -63,9 +68,12 @@ func _ready() -> void:
 	_building_view.setup(_world)
 	_people_view.setup(_world)
 	_selection.setup(_world, _people_view)
-	_hud.setup(_world)
+	_hud.setup(_world, [KARBURATOR_LARGE, KARBURATOR_SMALL])
 	_selection_panel.setup(_world, _selection, _people_view)
 	_day_night_tint.setup(_world)
+	_placement.setup(_world)
+	var buildable: Array[Resource] = [KARBURATOR_LARGE, KARBURATOR_SMALL, FACTORY, HOUSE]
+	_build_panel.setup(_world, _placement, buildable)
 	_camera.bounds = HexLayout.bounds_of(_world.map.hexes())
 	_camera.position = _camera.bounds.get_center()
 	_world.build_karburator(KARBURATOR_LARGE, _world.map.center(), true)
@@ -105,13 +113,13 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("spawn_person"):
 		_world.hire_person()
 	elif event.is_action_pressed("build_house"):
-		_world.build_house(HOUSE, _hovered_hex())
+		_placement.start(HOUSE)
 	elif event.is_action_pressed("toggle_hidden_traits"):
 		_people_view.set_show_hidden_traits(not _people_view.show_hidden_traits)
 	elif event.is_action_pressed("build_karburator"):
-		_world.build_karburator(KARBURATOR_LARGE, _hovered_hex())
+		_placement.start(KARBURATOR_LARGE)
 	elif event.is_action_pressed("build_factory"):
-		_world.build_factory(FACTORY, _hovered_hex())
+		_placement.start(FACTORY)
 	elif event.is_action_pressed("throttle_down") or event.is_action_pressed("throttle_up"):
 		var factory: Factory = _world.factory_at(_hovered_hex())
 		if factory != null:

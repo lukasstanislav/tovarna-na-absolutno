@@ -48,14 +48,6 @@ func test_stopping_removes_field_and_starting_restores_it() -> void:
 	assert_almost_eq(_world.field.strength_at(hex), 0.2, 0.0001)
 
 
-func test_output_is_clamped() -> void:
-	var k: Karburator = _world.build_karburator(_type, _world.map.center())
-	_world.set_karburator_output(k, 1.5)
-	assert_eq(k.output, 1.0)
-	_world.set_karburator_output(k, -1.0)
-	assert_eq(k.output, 0.0)
-
-
 func test_commands_emit_signals() -> void:
 	watch_signals(_world)
 	var k: Karburator = _world.build_karburator(_type, _world.map.center())
@@ -68,7 +60,6 @@ func test_unchanged_command_emits_nothing() -> void:
 	var k: Karburator = _world.build_karburator(_type, _world.map.center())
 	watch_signals(_world)
 	_world.set_karburator_running(k, true)
-	_world.set_karburator_output(k, 1.0)
 	assert_signal_not_emitted(_world, "field_changed")
 
 

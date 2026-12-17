@@ -8,3 +8,4 @@ name_key = "BUILDING_KARBURATOR_LARGE"
 peak_faith_rate = 0.2
 field_radius = 8
 cost = 500.0
+energy_mwh = 1.0
